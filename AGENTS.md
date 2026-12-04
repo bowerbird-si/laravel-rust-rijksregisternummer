@@ -2,7 +2,7 @@
 
 Rust port of setbased/rijksregisternummer: validate, format, parse and create Belgian national register numbers for Laravel for Rust.
 
-This package follows the bowerbird-si [package standards](https://github.com/bowerbird-si/package-kit/blob/061e0a41c19fb13c2e1264b7686c9f2f3ea227b2/STANDARDS.md)
+This package follows the bowerbird-si [package standards](https://github.com/bowerbird-si/package-kit/blob/1f7f588764c914e6abf4422ffcd0aca848cf0b9d/STANDARDS.md)
 at the kit commit pinned in `kit.toml`. The skills in `.agents/skills/` teach the workflows; read the
 matching one before you start:
 
