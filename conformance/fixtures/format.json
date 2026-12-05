@@ -39,9 +39,9 @@
         },
         {
             "id": "format-leading-zero-check-digits",
-            "input": "99010899705",
+            "input": "83091499701",
             "out": {
-                "value": "99.01.08-997.05"
+                "value": "83.09.14-997.01"
             }
         },
         {
