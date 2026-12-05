@@ -1,0 +1,199 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.4.27",
+        "packages": {
+            "setbased/exception": "2.6.0",
+            "setbased/rijksregisternummer": "1.6.1"
+        }
+    },
+    "group": "clean",
+    "cases": [
+        {
+            "id": "clean-null",
+            "input": {
+                "value": null,
+                "mode": "separators"
+            },
+            "out": {
+                "value": ""
+            }
+        },
+        {
+            "id": "clean-empty",
+            "input": {
+                "value": "",
+                "mode": "separators"
+            },
+            "out": {
+                "value": ""
+            }
+        },
+        {
+            "id": "clean-human-format",
+            "input": {
+                "value": "REDACTED-RRN",
+                "mode": "separators"
+            },
+            "out": {
+                "value": "REDACTED-RRN"
+            }
+        },
+        {
+            "id": "clean-machine-format",
+            "input": {
+                "value": "REDACTED-RRN",
+                "mode": "separators"
+            },
+            "out": {
+                "value": "REDACTED-RRN"
+            }
+        },
+        {
+            "id": "clean-zero",
+            "input": {
+                "value": "0",
+                "mode": "separators"
+            },
+            "out": {
+                "value": "0"
+            }
+        },
+        {
+            "id": "clean-spaces",
+            "input": {
+                "value": "REDACTED-RRN",
+                "mode": "separators"
+            },
+            "out": {
+                "value": "REDACTED-RRN"
+            }
+        },
+        {
+            "id": "clean-dots-space-dash",
+            "input": {
+                "value": "REDACTED-RRN",
+                "mode": "separators"
+            },
+            "out": {
+                "value": "REDACTED-RRN"
+            }
+        },
+        {
+            "id": "clean-slash-kept",
+            "input": {
+                "value": "REDACTED-RRN",
+                "mode": "separators"
+            },
+            "out": {
+                "value": "REDACTED-RRN"
+            }
+        },
+        {
+            "id": "clean-tab-kept",
+            "input": {
+                "value": "REDACTED-RRN",
+                "mode": "separators"
+            },
+            "out": {
+                "value": "REDACTED-RRN"
+            }
+        },
+        {
+            "id": "clean-letters-kept",
+            "input": {
+                "value": "REDACTED-RRN",
+                "mode": "separators"
+            },
+            "out": {
+                "value": "REDACTED-RRN"
+            }
+        },
+        {
+            "id": "clean-arabic-indic-kept",
+            "input": {
+                "value": "REDACTED-RRN",
+                "mode": "separators"
+            },
+            "out": {
+                "value": "REDACTED-RRN"
+            }
+        },
+        {
+            "id": "clean-non-digits-mode",
+            "input": {
+                "value": "REDACTED-RRN",
+                "mode": "non_digits"
+            },
+            "out": {
+                "value": "REDACTED-RRN"
+            }
+        },
+        {
+            "id": "clean-non-digits-mode-slash",
+            "input": {
+                "value": "REDACTED-RRN",
+                "mode": "non_digits"
+            },
+            "out": {
+                "value": "REDACTED-RRN"
+            }
+        },
+        {
+            "id": "clean-non-digits-mode-letters",
+            "input": {
+                "value": "REDACTED-RRN",
+                "mode": "non_digits"
+            },
+            "out": {
+                "value": "REDACTED-RRN"
+            }
+        },
+        {
+            "id": "clean-non-digits-mode-arabic-indic",
+            "input": {
+                "value": "REDACTED-RRN",
+                "mode": "non_digits"
+            },
+            "out": {
+                "value": ""
+            }
+        },
+        {
+            "id": "clean-non-digits-mode-null",
+            "input": {
+                "value": null,
+                "mode": "non_digits"
+            },
+            "out": {
+                "value": ""
+            }
+        },
+        {
+            "id": "clean-custom-pattern",
+            "input": {
+                "value": "REDACTED-RRN",
+                "mode": "pattern:/[.\\-]/"
+            },
+            "out": {
+                "value": "REDACTED-RRN"
+            }
+        },
+        {
+            "id": "clean-malformed-pattern",
+            "input": {
+                "value": "REDACTED-RRN",
+                "mode": "pattern:/["
+            },
+            "out": {
+                "warnings": [
+                    {
+                        "severity": "warning",
+                        "message": "preg_replace(): No ending delimiter '/' found"
+                    }
+                ],
+                "value": ""
+            }
+        }
+    ]
+}

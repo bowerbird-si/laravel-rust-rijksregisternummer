@@ -1,0 +1,97 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.4.27",
+        "packages": {
+            "setbased/exception": "2.6.0",
+            "setbased/rijksregisternummer": "1.6.1"
+        }
+    },
+    "group": "format",
+    "cases": [
+        {
+            "id": "format-null",
+            "input": null,
+            "out": {
+                "value": null
+            }
+        },
+        {
+            "id": "format-empty",
+            "input": "",
+            "out": {
+                "value": ""
+            }
+        },
+        {
+            "id": "format-machine-format",
+            "input": "REDACTED-RRN",
+            "out": {
+                "value": "REDACTED-RRN"
+            }
+        },
+        {
+            "id": "format-leading-zero-year",
+            "input": "REDACTED-RRN",
+            "out": {
+                "value": "REDACTED-RRN"
+            }
+        },
+        {
+            "id": "format-leading-zero-check-digits",
+            "input": "99010899705",
+            "out": {
+                "value": "99.01.08-997.05"
+            }
+        },
+        {
+            "id": "format-ten-digits",
+            "input": "REDACTED-RRN",
+            "out": {
+                "value": "REDACTED-RRN"
+            }
+        },
+        {
+            "id": "format-twelve-digits",
+            "input": "REDACTED-RRN",
+            "out": {
+                "value": "REDACTED-RRN"
+            }
+        },
+        {
+            "id": "format-not-a-number",
+            "input": "not a number",
+            "out": {
+                "value": "not a number"
+            }
+        },
+        {
+            "id": "format-human-format",
+            "input": "REDACTED-RRN",
+            "out": {
+                "value": "REDACTED-RRN"
+            }
+        },
+        {
+            "id": "format-trailing-newline",
+            "input": "REDACTED-RRN",
+            "out": {
+                "value": "REDACTED-RRN"
+            }
+        },
+        {
+            "id": "format-trailing-crlf",
+            "input": "REDACTED-RRN",
+            "out": {
+                "value": "REDACTED-RRN"
+            }
+        },
+        {
+            "id": "format-arabic-indic",
+            "input": "REDACTED-RRN",
+            "out": {
+                "value": "REDACTED-RRN"
+            }
+        }
+    ]
+}

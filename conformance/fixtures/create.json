@@ -1,0 +1,968 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.4.27",
+        "packages": {
+            "setbased/exception": "2.6.0",
+            "setbased/rijksregisternummer": "1.6.1"
+        }
+    },
+    "group": "create",
+    "cases": [
+        {
+            "id": "create-rrn-male-1983",
+            "input": {
+                "birthday": "1983-09-17",
+                "sequence": 997,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "REDACTED-RRN",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "REDACTED-RRN"
+                },
+                "checkDigits": {
+                    "value": "08"
+                }
+            }
+        },
+        {
+            "id": "create-rrn-female-1990",
+            "input": {
+                "birthday": "1990-11-02",
+                "sequence": 998,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "REDACTED-RRN",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "REDACTED-RRN"
+                },
+                "checkDigits": {
+                    "value": "36"
+                }
+            }
+        },
+        {
+            "id": "create-rrn-born-1999-max-sequence",
+            "input": {
+                "birthday": "1999-12-31",
+                "sequence": 998,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "REDACTED-RRN",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "REDACTED-RRN"
+                },
+                "checkDigits": {
+                    "value": "41"
+                }
+            }
+        },
+        {
+            "id": "create-rrn-born-2099-min-sequence",
+            "input": {
+                "birthday": "2099-01-01",
+                "sequence": 1,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "99010100147",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "99.01.01-001.47"
+                },
+                "checkDigits": {
+                    "value": "47"
+                }
+            }
+        },
+        {
+            "id": "create-rrn-born-2004",
+            "input": {
+                "birthday": "2004-06-30",
+                "sequence": 998,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "REDACTED-RRN",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "REDACTED-RRN"
+                },
+                "checkDigits": {
+                    "value": "03"
+                }
+            }
+        },
+        {
+            "id": "create-rrn-leap-day-1996",
+            "input": {
+                "birthday": "1996-02-29",
+                "sequence": 998,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "REDACTED-RRN",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "REDACTED-RRN"
+                },
+                "checkDigits": {
+                    "value": "65"
+                }
+            }
+        },
+        {
+            "id": "create-rrn-leap-day-2000",
+            "input": {
+                "birthday": "2000-02-29",
+                "sequence": 997,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "REDACTED-RRN",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "REDACTED-RRN"
+                },
+                "checkDigits": {
+                    "value": "19"
+                }
+            }
+        },
+        {
+            "id": "create-rrn-check-digits-05",
+            "input": {
+                "birthday": "2099-01-08",
+                "sequence": 997,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "99010899705",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "99.01.08-997.05"
+                },
+                "checkDigits": {
+                    "value": "05"
+                }
+            }
+        },
+        {
+            "id": "create-bis-unknown-gender",
+            "input": {
+                "birthday": "1983-09-17",
+                "sequence": 998,
+                "type": 2
+            },
+            "out": {
+                "helper": {
+                    "value": "REDACTED-RRN",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "REDACTED-RRN"
+                },
+                "checkDigits": {
+                    "value": "50"
+                }
+            }
+        },
+        {
+            "id": "create-bis-known-gender",
+            "input": {
+                "birthday": "1990-11-02",
+                "sequence": 997,
+                "type": 4
+            },
+            "out": {
+                "helper": {
+                    "value": "REDACTED-RRN",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "REDACTED-RRN"
+                },
+                "checkDigits": {
+                    "value": "26"
+                }
+            }
+        },
+        {
+            "id": "create-self-assigned",
+            "input": {
+                "birthday": "2004-06-30",
+                "sequence": 998,
+                "type": 5
+            },
+            "out": {
+                "helper": {
+                    "value": "REDACTED-RRN",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "REDACTED-RRN"
+                },
+                "checkDigits": {
+                    "value": "35"
+                }
+            }
+        },
+        {
+            "id": "create-year-known-only",
+            "input": {
+                "birthday": "1901-00-00",
+                "sequence": 998,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "REDACTED-RRN",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "REDACTED-RRN"
+                },
+                "checkDigits": {
+                    "value": "90"
+                }
+            }
+        },
+        {
+            "id": "create-year-known-day-digits",
+            "input": {
+                "birthday": "2097-00-07",
+                "sequence": 997,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "97000799783",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "97.00.07-997.83"
+                },
+                "checkDigits": {
+                    "value": "83"
+                }
+            }
+        },
+        {
+            "id": "create-year-known-day-99",
+            "input": {
+                "birthday": "2096-00-99",
+                "sequence": 998,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "96009999817",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "96.00.99-998.17"
+                },
+                "checkDigits": {
+                    "value": "17"
+                }
+            }
+        },
+        {
+            "id": "create-year-2000-known-only",
+            "input": {
+                "birthday": "2000-00-00",
+                "sequence": 998,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "REDACTED-RRN",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "REDACTED-RRN"
+                },
+                "checkDigits": {
+                    "value": "01"
+                }
+            }
+        },
+        {
+            "id": "create-year-unknown",
+            "input": {
+                "birthday": "0000-00-00",
+                "sequence": 997,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "REDACTED-RRN",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "REDACTED-RRN"
+                },
+                "checkDigits": {
+                    "value": "70"
+                }
+            }
+        },
+        {
+            "id": "create-bis-year-known",
+            "input": {
+                "birthday": "1902-00-00",
+                "sequence": 997,
+                "type": 2
+            },
+            "out": {
+                "helper": {
+                    "value": "REDACTED-RRN",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "REDACTED-RRN"
+                },
+                "checkDigits": {
+                    "value": "58"
+                }
+            }
+        },
+        {
+            "id": "create-bis-year-known-day-digits",
+            "input": {
+                "birthday": "2098-00-04",
+                "sequence": 998,
+                "type": 2
+            },
+            "out": {
+                "helper": {
+                    "value": "98200499842",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "98.20.04-998.42"
+                },
+                "checkDigits": {
+                    "value": "42"
+                }
+            }
+        },
+        {
+            "id": "create-self-assigned-year-unknown",
+            "input": {
+                "birthday": "0000-00-00",
+                "sequence": 998,
+                "type": 5
+            },
+            "out": {
+                "helper": {
+                    "value": "REDACTED-RRN",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "REDACTED-RRN"
+                },
+                "checkDigits": {
+                    "value": "04"
+                }
+            }
+        },
+        {
+            "id": "create-month-12",
+            "input": {
+                "birthday": "2099-12-17",
+                "sequence": 997,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "99121799706",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "99.12.17-997.06"
+                },
+                "checkDigits": {
+                    "value": "06"
+                }
+            }
+        },
+        {
+            "id": "create-month-20",
+            "input": {
+                "birthday": "2099-00-00",
+                "sequence": 998,
+                "type": 2
+            },
+            "out": {
+                "helper": {
+                    "value": "99200099886",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "99.20.00-998.86"
+                },
+                "checkDigits": {
+                    "value": "86"
+                }
+            }
+        },
+        {
+            "id": "create-month-32",
+            "input": {
+                "birthday": "2099-12-17",
+                "sequence": 998,
+                "type": 2
+            },
+            "out": {
+                "helper": {
+                    "value": "99321799848",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "99.32.17-998.48"
+                },
+                "checkDigits": {
+                    "value": "48"
+                }
+            }
+        },
+        {
+            "id": "create-month-40",
+            "input": {
+                "birthday": "2099-00-00",
+                "sequence": 997,
+                "type": 4
+            },
+            "out": {
+                "helper": {
+                    "value": "99400099733",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "99.40.00-997.33"
+                },
+                "checkDigits": {
+                    "value": "33"
+                }
+            }
+        },
+        {
+            "id": "create-month-52",
+            "input": {
+                "birthday": "2099-12-17",
+                "sequence": 997,
+                "type": 4
+            },
+            "out": {
+                "helper": {
+                    "value": "99521799792",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "99.52.17-997.92"
+                },
+                "checkDigits": {
+                    "value": "92"
+                }
+            }
+        },
+        {
+            "id": "create-month-60",
+            "input": {
+                "birthday": "2099-00-00",
+                "sequence": 998,
+                "type": 5
+            },
+            "out": {
+                "helper": {
+                    "value": "99600099875",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "99.60.00-998.75"
+                },
+                "checkDigits": {
+                    "value": "75"
+                }
+            }
+        },
+        {
+            "id": "create-month-72",
+            "input": {
+                "birthday": "2099-12-17",
+                "sequence": 998,
+                "type": 5
+            },
+            "out": {
+                "helper": {
+                    "value": "99721799837",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "99.72.17-998.37"
+                },
+                "checkDigits": {
+                    "value": "37"
+                }
+            }
+        },
+        {
+            "id": "create-invalid-date-feb-30",
+            "input": {
+                "birthday": "2004-02-30",
+                "sequence": 1,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "04023000102",
+                    "isValid": {
+                        "value": false
+                    }
+                },
+                "object": {
+                    "error": "UnexpectedValueException",
+                    "message": "'04023000102' is not a valid identification number"
+                },
+                "checkDigits": {
+                    "value": "02"
+                }
+            }
+        },
+        {
+            "id": "create-invalid-date-feb-29",
+            "input": {
+                "birthday": "2001-02-29",
+                "sequence": 1,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "01022900166",
+                    "isValid": {
+                        "value": false
+                    }
+                },
+                "object": {
+                    "error": "UnexpectedValueException",
+                    "message": "'01022900166' is not a valid identification number"
+                },
+                "checkDigits": {
+                    "value": "66"
+                }
+            }
+        },
+        {
+            "id": "create-invalid-date-april-31",
+            "input": {
+                "birthday": "2004-04-31",
+                "sequence": 1,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "04043100183",
+                    "isValid": {
+                        "value": false
+                    }
+                },
+                "object": {
+                    "error": "UnexpectedValueException",
+                    "message": "'04043100183' is not a valid identification number"
+                },
+                "checkDigits": {
+                    "value": "83"
+                }
+            }
+        },
+        {
+            "id": "create-sequence-zero",
+            "input": {
+                "birthday": "1983-09-17",
+                "sequence": 0,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "83091700035",
+                    "isValid": {
+                        "value": false
+                    }
+                },
+                "object": {
+                    "error": "UnexpectedValueException",
+                    "message": "'83091700035' is not a valid identification number"
+                },
+                "checkDigits": {
+                    "value": "35"
+                }
+            }
+        },
+        {
+            "id": "create-sequence-999",
+            "input": {
+                "birthday": "1983-09-17",
+                "sequence": 999,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "83091799906",
+                    "isValid": {
+                        "value": false
+                    }
+                },
+                "object": {
+                    "error": "UnexpectedValueException",
+                    "message": "'83091799906' is not a valid identification number"
+                },
+                "checkDigits": {
+                    "value": "06"
+                }
+            }
+        },
+        {
+            "id": "create-invalid-month-13",
+            "input": {
+                "birthday": "1983-13-17",
+                "sequence": 1,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "83131700162",
+                    "isValid": {
+                        "error": "SetBased\\Exception\\FallenException",
+                        "message": "Unknown or unexpected value '13' for 'month'."
+                    }
+                },
+                "object": {
+                    "error": "SetBased\\Exception\\FallenException",
+                    "message": "Unknown or unexpected value '13' for 'month'."
+                },
+                "checkDigits": {
+                    "value": "62"
+                }
+            }
+        },
+        {
+            "id": "create-birthday-garbage",
+            "input": {
+                "birthday": "not-a-date",
+                "sequence": 997,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "REDACTED-RRN",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "REDACTED-RRN"
+                },
+                "checkDigits": {
+                    "value": "70"
+                }
+            }
+        },
+        {
+            "id": "create-year-1899",
+            "input": {
+                "birthday": "1899-01-01",
+                "sequence": 998,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "REDACTED-RRN",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "REDACTED-RRN"
+                },
+                "checkDigits": {
+                    "value": "88"
+                }
+            }
+        },
+        {
+            "id": "create-year-2100",
+            "input": {
+                "birthday": "2100-01-01",
+                "sequence": 998,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "REDACTED-RRN",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "REDACTED-RRN"
+                },
+                "checkDigits": {
+                    "value": "75"
+                }
+            }
+        },
+        {
+            "id": "create-default-type",
+            "input": {
+                "birthday": "1983-09-17",
+                "sequence": 997
+            },
+            "out": {
+                "helper": {
+                    "value": "REDACTED-RRN",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "REDACTED-RRN"
+                },
+                "checkDigits": {
+                    "value": "08"
+                }
+            }
+        },
+        {
+            "id": "create-birthday-empty",
+            "input": {
+                "birthday": "",
+                "sequence": 997,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "REDACTED-RRN",
+                    "isValid": {
+                        "value": true
+                    }
+                },
+                "object": {
+                    "value": "REDACTED-RRN"
+                },
+                "checkDigits": {
+                    "value": "70"
+                }
+            }
+        },
+        {
+            "id": "create-sequence-negative",
+            "input": {
+                "birthday": "1983-09-17",
+                "sequence": -997,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "830917-99762",
+                    "isValid": {
+                        "value": false
+                    }
+                },
+                "object": {
+                    "error": "UnexpectedValueException",
+                    "message": "'830917-99762' is not a valid identification number"
+                },
+                "checkDigits": {
+                    "value": "62"
+                }
+            }
+        },
+        {
+            "id": "create-sequence-minus-one",
+            "input": {
+                "birthday": "1983-09-17",
+                "sequence": -1,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "830917-0136",
+                    "isValid": {
+                        "value": false
+                    }
+                },
+                "object": {
+                    "error": "UnexpectedValueException",
+                    "message": "'830917-0136' is not a valid identification number"
+                },
+                "checkDigits": {
+                    "value": "36"
+                }
+            }
+        },
+        {
+            "id": "create-sequence-1000",
+            "input": {
+                "birthday": "1983-09-17",
+                "sequence": 1000,
+                "type": 1
+            },
+            "out": {
+                "helper": {
+                    "value": "830917100005",
+                    "isValid": {
+                        "value": false
+                    }
+                },
+                "object": {
+                    "error": "UnexpectedValueException",
+                    "message": "'830917100005' is not a valid identification number"
+                },
+                "checkDigits": {
+                    "value": "05"
+                }
+            }
+        },
+        {
+            "id": "create-type-zero",
+            "input": {
+                "birthday": "1983-09-17",
+                "sequence": 997,
+                "type": 0
+            },
+            "out": {
+                "helper": {
+                    "error": "SetBased\\Exception\\FallenException",
+                    "message": "Unknown or unexpected value '0' for 'type'."
+                },
+                "object": {
+                    "error": "SetBased\\Exception\\FallenException",
+                    "message": "Unknown or unexpected value '0' for 'type'."
+                },
+                "checkDigits": {
+                    "error": "SetBased\\Exception\\FallenException",
+                    "message": "Unknown or unexpected value '0' for 'type'."
+                }
+            }
+        },
+        {
+            "id": "create-type-three",
+            "input": {
+                "birthday": "1983-09-17",
+                "sequence": 997,
+                "type": 3
+            },
+            "out": {
+                "helper": {
+                    "error": "SetBased\\Exception\\FallenException",
+                    "message": "Unknown or unexpected value '3' for 'type'."
+                },
+                "object": {
+                    "error": "SetBased\\Exception\\FallenException",
+                    "message": "Unknown or unexpected value '3' for 'type'."
+                },
+                "checkDigits": {
+                    "error": "SetBased\\Exception\\FallenException",
+                    "message": "Unknown or unexpected value '3' for 'type'."
+                }
+            }
+        },
+        {
+            "id": "create-type-negative",
+            "input": {
+                "birthday": "1983-09-17",
+                "sequence": 997,
+                "type": -1
+            },
+            "out": {
+                "helper": {
+                    "error": "SetBased\\Exception\\FallenException",
+                    "message": "Unknown or unexpected value '-1' for 'type'."
+                },
+                "object": {
+                    "error": "SetBased\\Exception\\FallenException",
+                    "message": "Unknown or unexpected value '-1' for 'type'."
+                },
+                "checkDigits": {
+                    "error": "SetBased\\Exception\\FallenException",
+                    "message": "Unknown or unexpected value '-1' for 'type'."
+                }
+            }
+        }
+    ]
+}
