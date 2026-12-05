@@ -1,0 +1,22 @@
+{
+  "cases": [
+    { "id": "clean-null", "fn": "clean", "input": { "value": null, "mode": "separators" } },
+    { "id": "clean-empty", "fn": "clean", "input": { "value": "", "mode": "separators" } },
+    { "id": "clean-human-format", "fn": "clean", "input": { "value": { "$gen": "a_human" }, "mode": "separators" } },
+    { "id": "clean-machine-format", "fn": "clean", "input": { "value": { "$number": "rrn-male-1983" }, "mode": "separators" } },
+    { "id": "clean-zero", "fn": "clean", "input": { "value": "0", "mode": "separators" } },
+    { "id": "clean-spaces", "fn": "clean", "input": { "value": { "$gen": "a_spaces" }, "mode": "separators" } },
+    { "id": "clean-dots-space-dash", "fn": "clean", "input": { "value": { "$gen": "a_dots_space_dash" }, "mode": "separators" } },
+    { "id": "clean-slash-kept", "fn": "clean", "input": { "value": { "$gen": "a_slash" }, "mode": "separators" } },
+    { "id": "clean-tab-kept", "fn": "clean", "input": { "value": { "$gen": "a_tab" }, "mode": "separators" } },
+    { "id": "clean-letters-kept", "fn": "clean", "input": { "value": { "$gen": "a_letters" }, "mode": "separators" } },
+    { "id": "clean-arabic-indic-kept", "fn": "clean", "input": { "value": { "$gen": "a_arabic_indic" }, "mode": "separators" } },
+    { "id": "clean-non-digits-mode", "fn": "clean", "input": { "value": { "$gen": "a_mixed_nondigits" }, "mode": "non_digits" } },
+    { "id": "clean-non-digits-mode-slash", "fn": "clean", "input": { "value": { "$gen": "a_slash" }, "mode": "non_digits" } },
+    { "id": "clean-non-digits-mode-letters", "fn": "clean", "input": { "value": { "$gen": "a_letters" }, "mode": "non_digits" } },
+    { "id": "clean-non-digits-mode-arabic-indic", "fn": "clean", "input": { "value": { "$gen": "a_arabic_indic" }, "mode": "non_digits" } },
+    { "id": "clean-non-digits-mode-null", "fn": "clean", "input": { "value": null, "mode": "non_digits" } },
+    { "id": "clean-custom-pattern", "fn": "clean", "input": { "value": { "$gen": "a_spaces" }, "mode": "pattern:/[.\\-]/" } },
+    { "id": "clean-malformed-pattern", "fn": "clean", "input": { "value": { "$number": "rrn-male-1983" }, "mode": "pattern:/[" } }
+  ]
+}

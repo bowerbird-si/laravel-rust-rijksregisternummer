@@ -1,11 +1,12 @@
 # The PHP parity contract for this port. Format: the kit's parity/README.md.
 # Validate with `scripts/kit parity validate`; the README's parity table is generated from it.
+# A deliberate difference is its own row, as in the kit's example (captcha.check and captcha.check.timing).
 schema = 1
 
 [upstream]
 package = "setbased/rijksregisternummer"
 version = "1.6.1"
-commit = "b1a3f85c7bfaa7762c1afab1145ddde84ea64f66"     # the full commit SHA of that release
+commit = "b1a3f85c7bfaa7762c1afab1145ddde84ea64f66"
 license = "MIT"
 url = "https://github.com/SetBased/php-rijksregisternummer"
 
@@ -15,6 +16,7 @@ image = "dunglas/frankenphp:1.13.1-php8.4-bookworm@sha256:433c1d21d37e256069cd65
 php = "8.4"
 
 [environment.packages]
+"setbased/exception" = "2.6.0"
 "setbased/rijksregisternummer" = "1.6.1"
 
 [regenerate]
@@ -23,19 +25,507 @@ command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 0
+count = 209
 source = "self"
 
 [parity]
-level = "partial"
-verified = 2026-12-04
+level = "full"
+verified = 2026-12-05
 
-# One row per upstream ability, all `planned` at first. Mark at least one row core = true.
-# A covered ability names specific tests or cases, for example:
-# tests = ["tests/limit.rs::multibyte_ellipsis", "conformance/cases/str.json#limit-multibyte"]
-# See the php-parity skill.
+
 [[ability]]
-id = "example"
-upstream = "Replace with the first ability of setbased/rijksregisternummer"
-status = "planned"
+id = "rrn.helper.clean"
+upstream = "RijksregisternummerHelper::clean($value, '/[\\.\\-\\ ]/') and '/\\D/'"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::clean_matches_php",
+  "conformance/fixtures/clean.json#clean-human-format",
+  "conformance/fixtures/clean.json#clean-non-digits-mode",
+]
+
+[[ability]]
+id = "rrn.helper.clean.custom_pattern"
+upstream = "clean($value, $formattingCharacters) with any other PCRE pattern"
+status = "diverged"
+core = false
+reason = "PHP takes any regular expression and warns on a malformed one; the port takes a typed CleanMode (Separators or NonDigits), PHP's two documented patterns."
+
+[[ability]]
+id = "rrn.helper.format"
+upstream = "RijksregisternummerHelper::format($value)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::format_matches_php",
+  "conformance/fixtures/format.json#format-machine-format",
+  "conformance/fixtures/format.json#format-leading-zero-check-digits",
+]
+
+[[ability]]
+id = "rrn.helper.is_valid"
+upstream = "RijksregisternummerHelper::isValid($value)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::is_valid_matches_php",
+  "conformance/fixtures/validate.json#validate-valid-rrn-born-2099-min-sequence",
+  "conformance/fixtures/validate.json#validate-valid-rrn-leap-day-2000",
+  "conformance/fixtures/validate.json#validate-invalid-date-feb-30",
+  "conformance/fixtures/validate.json#validate-sequence-999",
+]
+
+[[ability]]
+id = "rrn.helper.is_valid.impossible_month"
+upstream = "isValid() throws FallenException for a number with valid check digits and an encoded month outside the four bands"
+status = "diverged"
+core = true
+tests = [
+  "conformance/fixtures/validate.json#validate-impossible-month-throws",
+]
+reason = "A checksum-valid number whose encoded month is 13-19, 33-39, 53-59 or 73-99 makes PHP's isValid() throw; the port returns false, and from_machine returns RrnError::InvalidMonth."
+
+[[ability]]
+id = "rrn.helper.is_valid.trailing_newline"
+upstream = "isValid(), format() and the constructor accept one trailing newline (the `$` anchor)"
+status = "diverged"
+core = false
+tests = [
+  "conformance/fixtures/validate.json#validate-trailing-newline",
+  "conformance/fixtures/format.json#format-trailing-newline",
+  "conformance/fixtures/construct.json#construct-trailing-newline",
+]
+reason = "PHP's regex `$` matches before a final newline, so isValid() accepts it, format() drops it and machineFormat() keeps it; the port is strict everywhere (11 ASCII digits)."
+
+[[ability]]
+id = "rrn.helper.compute_check_digits"
+upstream = "RijksregisternummerHelper::computeCheckDigits($birthday, $sequence, $type)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::create_matches_php_and_rejects_what_php_accepts",
+  "conformance/fixtures/create.json#create-rrn-check-digits-05",
+  "conformance/fixtures/create.json#create-rrn-born-1999-max-sequence",
+]
+
+[[ability]]
+id = "rrn.helper.create"
+upstream = "RijksregisternummerHelper::create($birthday, $sequence, $type)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::create_matches_php_and_rejects_what_php_accepts",
+  "conformance/fixtures/create.json#create-bis-unknown-gender",
+  "conformance/fixtures/create.json#create-self-assigned",
+  "conformance/fixtures/create.json#create-year-known-day-99",
+]
+
+[[ability]]
+id = "rrn.helper.create.invalid_input"
+upstream = "create() and computeCheckDigits() with an invalid date, a sequence outside 1-998, a year outside 1900-2099 or a garbage birthday"
+status = "diverged"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::create_matches_php_and_rejects_what_php_accepts",
+  "conformance/fixtures/create.json#create-invalid-date-feb-30",
+  "conformance/fixtures/create.json#create-sequence-zero",
+  "conformance/fixtures/create.json#create-year-1899",
+  "conformance/fixtures/create.json#create-birthday-garbage",
+]
+reason = "PHP returns numbers its own isValid() rejects, reads with another century or accepts for a garbage birthday, and throws only for an unknown type; the port returns typed errors (InvalidDate, SequenceOutOfRange, YearOutOfRange) and makes the type an enum."
+
+[[ability]]
+id = "rrn.helper.get_birthday"
+upstream = "RijksregisternummerHelper::getBirthday($rijksregisternummer)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-year-known-only",
+]
+
+[[ability]]
+id = "rrn.helper.get_birth_year"
+upstream = "RijksregisternummerHelper::getBirthYear($rijksregisternummer)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-year-known-only",
+  "conformance/fixtures/inspect.json#inspect-year-unknown",
+]
+
+[[ability]]
+id = "rrn.helper.get_birth_month"
+upstream = "RijksregisternummerHelper::getBirthMonth($rijksregisternummer)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-female-1990",
+  "conformance/fixtures/inspect.json#inspect-year-known-day-digits",
+]
+
+[[ability]]
+id = "rrn.helper.get_birth_day_of_month"
+upstream = "RijksregisternummerHelper::getBirthDayOfMonth($rijksregisternummer)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-female-1990",
+  "conformance/fixtures/inspect.json#inspect-year-known-day-99",
+]
+
+[[ability]]
+id = "rrn.helper.get_check_digits"
+upstream = "RijksregisternummerHelper::getCheckDigits($rijksregisternummer)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-check-digits-05",
+  "conformance/fixtures/inspect.json#inspect-month-32",
+]
+
+[[ability]]
+id = "rrn.helper.get_gender"
+upstream = "RijksregisternummerHelper::getGender($rijksregisternummer)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-rrn-female-1990",
+  "conformance/fixtures/inspect.json#inspect-bis-unknown-gender",
+]
+
+[[ability]]
+id = "rrn.helper.get_sequence_number"
+upstream = "RijksregisternummerHelper::getSequenceNumber($rijksregisternummer)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-born-1999-max-sequence",
+  "conformance/fixtures/inspect.json#inspect-rrn-check-digits-05",
+]
+
+[[ability]]
+id = "rrn.helper.get_type"
+upstream = "RijksregisternummerHelper::getType($rijksregisternummer)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-bis-known-gender",
+  "conformance/fixtures/inspect.json#inspect-self-assigned",
+]
+
+[[ability]]
+id = "rrn.helper.is_bis"
+upstream = "RijksregisternummerHelper::isBis($rijksregisternummer)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-bis-known-gender",
+  "conformance/fixtures/inspect.json#inspect-self-assigned",
+]
+
+[[ability]]
+id = "rrn.helper.is_known_birthday"
+upstream = "RijksregisternummerHelper::isKnownBirthday($rijksregisternummer)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-year-known-only",
+]
+
+[[ability]]
+id = "rrn.helper.is_rijksregisternummer"
+upstream = "RijksregisternummerHelper::isRijksregisternummer($rijksregisternummer)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-bis-unknown-gender",
+]
+
+[[ability]]
+id = "rrn.helper.is_self_assigned"
+upstream = "RijksregisternummerHelper::isSelfAssigned($rijksregisternummer)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-self-assigned",
+  "conformance/fixtures/inspect.json#inspect-year-known-only",
+]
+
+[[ability]]
+id = "rrn.const.type_rijksregisternummer"
+upstream = "RijksregisternummerHelper::TYPE_RIJKSREGISTERNUMMER (1)"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::create_matches_php_and_rejects_what_php_accepts",
+  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/create.json#create-rrn-male-1983",
+]
+
+[[ability]]
+id = "rrn.const.type_bisnummer_unknown_gender"
+upstream = "RijksregisternummerHelper::TYPE_BISNUMMER_UNKNOWN_GENDER (2)"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::create_matches_php_and_rejects_what_php_accepts",
+  "conformance/fixtures/inspect.json#inspect-bis-unknown-gender",
+  "conformance/fixtures/create.json#create-bis-unknown-gender",
+]
+
+[[ability]]
+id = "rrn.const.type_bisnummer_known_gender"
+upstream = "RijksregisternummerHelper::TYPE_BISNUMMER_KNOWN_GENDER (4)"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::create_matches_php_and_rejects_what_php_accepts",
+  "conformance/fixtures/inspect.json#inspect-bis-known-gender",
+  "conformance/fixtures/create.json#create-bis-known-gender",
+]
+
+[[ability]]
+id = "rrn.const.type_self_assigned"
+upstream = "RijksregisternummerHelper::TYPE_SELF_ASSIGNED (5)"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::create_matches_php_and_rejects_what_php_accepts",
+  "conformance/fixtures/inspect.json#inspect-self-assigned",
+  "conformance/fixtures/create.json#create-self-assigned",
+]
+
+[[ability]]
+id = "rrn.object.construct"
+upstream = "new Rijksregisternummer($value, '/[\\.\\-\\ ]/') and '/\\D/'"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::constructor_matches_php",
+  "conformance/fixtures/construct.json#construct-rrn-male-1983",
+  "conformance/fixtures/construct.json#construct-spaces",
+  "conformance/fixtures/construct.json#construct-custom-pattern-non-digits",
+  "conformance/fixtures/construct.json#construct-invalid-date",
+]
+
+[[ability]]
+id = "rrn.object.construct.custom_pattern"
+upstream = "the constructor's $formattingCharacters with any other PCRE pattern"
+status = "diverged"
+core = false
+tests = [
+  "conformance/fixtures/construct.json#construct-custom-pattern-removes-digits",
+  "conformance/fixtures/construct.json#construct-malformed-pattern",
+]
+reason = "PHP takes any regular expression and warns on a malformed one; the port takes a typed CleanMode (Separators or NonDigits), PHP's two documented patterns."
+
+[[ability]]
+id = "rrn.object.create"
+upstream = "Rijksregisternummer::create($birthday, $sequence, $type)"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::create_matches_php_and_rejects_what_php_accepts",
+  "conformance/fixtures/create.json#create-rrn-female-1990",
+  "conformance/fixtures/create.json#create-default-type",
+]
+
+[[ability]]
+id = "rrn.object.create.invalid_input"
+upstream = "Rijksregisternummer::create() with an invalid date, a sequence outside 1-998 or a year outside 1900-2099"
+status = "diverged"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::create_matches_php_and_rejects_what_php_accepts",
+  "conformance/fixtures/create.json#create-sequence-negative",
+  "conformance/fixtures/create.json#create-invalid-date-feb-29",
+  "conformance/fixtures/create.json#create-year-2100",
+]
+reason = "PHP's object create() returns numbers its constructor then rejects, and drops the minus sign of a negative sequence in cleaning; the port returns the same typed errors as the helper."
+
+[[ability]]
+id = "rrn.object.to_string"
+upstream = "Rijksregisternummer::__toString()"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::constructor_matches_php",
+  "conformance/fixtures/construct.json#construct-human-format",
+]
+
+[[ability]]
+id = "rrn.object.human_format"
+upstream = "Rijksregisternummer::humanFormat()"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-check-digits-05",
+]
+
+[[ability]]
+id = "rrn.object.machine_format"
+upstream = "Rijksregisternummer::machineFormat()"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::constructor_matches_php",
+  "conformance/fixtures/construct.json#construct-spaces",
+]
+
+[[ability]]
+id = "rrn.object.get_birthday"
+upstream = "Rijksregisternummer::getBirthday()"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-year-known-only",
+]
+
+[[ability]]
+id = "rrn.object.get_birth_year"
+upstream = "Rijksregisternummer::getBirthYear()"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-year-known-only",
+  "conformance/fixtures/inspect.json#inspect-year-unknown",
+]
+
+[[ability]]
+id = "rrn.object.get_birth_month"
+upstream = "Rijksregisternummer::getBirthMonth()"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-female-1990",
+  "conformance/fixtures/inspect.json#inspect-year-known-day-digits",
+]
+
+[[ability]]
+id = "rrn.object.get_birth_day_of_month"
+upstream = "Rijksregisternummer::getBirthDayOfMonth()"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-female-1990",
+  "conformance/fixtures/inspect.json#inspect-year-known-day-99",
+]
+
+[[ability]]
+id = "rrn.object.get_check_digits"
+upstream = "Rijksregisternummer::getCheckDigits()"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-check-digits-05",
+  "conformance/fixtures/inspect.json#inspect-month-32",
+]
+
+[[ability]]
+id = "rrn.object.get_gender"
+upstream = "Rijksregisternummer::getGender()"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-rrn-female-1990",
+  "conformance/fixtures/inspect.json#inspect-bis-unknown-gender",
+]
+
+[[ability]]
+id = "rrn.object.get_sequence_number"
+upstream = "Rijksregisternummer::getSequenceNumber()"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-born-1999-max-sequence",
+  "conformance/fixtures/inspect.json#inspect-rrn-check-digits-05",
+]
+
+[[ability]]
+id = "rrn.object.get_type"
+upstream = "Rijksregisternummer::getType()"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-bis-known-gender",
+  "conformance/fixtures/inspect.json#inspect-self-assigned",
+]
+
+[[ability]]
+id = "rrn.object.is_bis"
+upstream = "Rijksregisternummer::isBis()"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-bis-known-gender",
+  "conformance/fixtures/inspect.json#inspect-self-assigned",
+]
+
+[[ability]]
+id = "rrn.object.is_known_birthday"
+upstream = "Rijksregisternummer::isKnownBirthday()"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-year-known-only",
+]
+
+[[ability]]
+id = "rrn.object.is_rijksregisternummer"
+upstream = "Rijksregisternummer::isRijksregisternummer()"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-bis-unknown-gender",
+]
+
+[[ability]]
+id = "rrn.object.is_self_assigned"
+upstream = "Rijksregisternummer::isSelfAssigned()"
+status = "covered"
+core = false
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
+  "conformance/fixtures/inspect.json#inspect-self-assigned",
+  "conformance/fixtures/inspect.json#inspect-year-known-only",
+]
