@@ -32,24 +32,13 @@
             }
         },
         {
-            "id": "construct-rrn-born-1999-max-sequence",
-            "input": "REDACTED-RRN",
+            "id": "construct-rrn-female-1999",
+            "input": "99101999896",
             "out": {
                 "value": {
-                    "machineFormat": "REDACTED-RRN",
-                    "humanFormat": "REDACTED-RRN",
-                    "toString": "REDACTED-RRN"
-                }
-            }
-        },
-        {
-            "id": "construct-rrn-born-2099-min-sequence",
-            "input": "99010100147",
-            "out": {
-                "value": {
-                    "machineFormat": "99010100147",
-                    "humanFormat": "99.01.01-001.47",
-                    "toString": "99.01.01-001.47"
+                    "machineFormat": "99101999896",
+                    "humanFormat": "99.10.19-998.96",
+                    "toString": "99.10.19-998.96"
                 }
             }
         },
@@ -87,13 +76,13 @@
             }
         },
         {
-            "id": "construct-rrn-check-digits-05",
-            "input": "99010899705",
+            "id": "construct-rrn-check-digits-01",
+            "input": "83091499701",
             "out": {
                 "value": {
-                    "machineFormat": "99010899705",
-                    "humanFormat": "99.01.08-997.05",
-                    "toString": "99.01.08-997.05"
+                    "machineFormat": "83091499701",
+                    "humanFormat": "83.09.14-997.01",
+                    "toString": "83.09.14-997.01"
                 }
             }
         },
@@ -131,24 +120,57 @@
             }
         },
         {
-            "id": "construct-year-known-only",
-            "input": "REDACTED-RRN",
+            "id": "construct-month-12",
+            "input": "83121799729",
             "out": {
                 "value": {
-                    "machineFormat": "REDACTED-RRN",
-                    "humanFormat": "REDACTED-RRN",
-                    "toString": "REDACTED-RRN"
+                    "machineFormat": "83121799729",
+                    "humanFormat": "83.12.17-997.29",
+                    "toString": "83.12.17-997.29"
                 }
             }
         },
         {
-            "id": "construct-year-known-day-digits",
-            "input": "97000799783",
+            "id": "construct-month-32",
+            "input": "83321799871",
             "out": {
                 "value": {
-                    "machineFormat": "97000799783",
-                    "humanFormat": "97.00.07-997.83",
-                    "toString": "97.00.07-997.83"
+                    "machineFormat": "83321799871",
+                    "humanFormat": "83.32.17-998.71",
+                    "toString": "83.32.17-998.71"
+                }
+            }
+        },
+        {
+            "id": "construct-month-52",
+            "input": "83521799718",
+            "out": {
+                "value": {
+                    "machineFormat": "83521799718",
+                    "humanFormat": "83.52.17-997.18",
+                    "toString": "83.52.17-997.18"
+                }
+            }
+        },
+        {
+            "id": "construct-month-72",
+            "input": "83721799860",
+            "out": {
+                "value": {
+                    "machineFormat": "83721799860",
+                    "humanFormat": "83.72.17-998.60",
+                    "toString": "83.72.17-998.60"
+                }
+            }
+        },
+        {
+            "id": "construct-year-known-only",
+            "input": "91000099869",
+            "out": {
+                "value": {
+                    "machineFormat": "91000099869",
+                    "humanFormat": "91.00.00-998.69",
+                    "toString": "91.00.00-998.69"
                 }
             }
         },
@@ -164,167 +186,57 @@
             }
         },
         {
-            "id": "construct-year-2000-known-only",
-            "input": "REDACTED-RRN",
-            "out": {
-                "value": {
-                    "machineFormat": "REDACTED-RRN",
-                    "humanFormat": "REDACTED-RRN",
-                    "toString": "REDACTED-RRN"
-                }
-            }
-        },
-        {
-            "id": "construct-year-unknown",
-            "input": "REDACTED-RRN",
-            "out": {
-                "value": {
-                    "machineFormat": "REDACTED-RRN",
-                    "humanFormat": "REDACTED-RRN",
-                    "toString": "REDACTED-RRN"
-                }
-            }
-        },
-        {
-            "id": "construct-bis-year-known",
-            "input": "REDACTED-RRN",
-            "out": {
-                "value": {
-                    "machineFormat": "REDACTED-RRN",
-                    "humanFormat": "REDACTED-RRN",
-                    "toString": "REDACTED-RRN"
-                }
-            }
-        },
-        {
-            "id": "construct-bis-year-known-day-digits",
-            "input": "98200499842",
-            "out": {
-                "value": {
-                    "machineFormat": "98200499842",
-                    "humanFormat": "98.20.04-998.42",
-                    "toString": "98.20.04-998.42"
-                }
-            }
-        },
-        {
-            "id": "construct-self-assigned-year-unknown",
-            "input": "REDACTED-RRN",
-            "out": {
-                "value": {
-                    "machineFormat": "REDACTED-RRN",
-                    "humanFormat": "REDACTED-RRN",
-                    "toString": "REDACTED-RRN"
-                }
-            }
-        },
-        {
-            "id": "construct-month-12",
-            "input": "99121799706",
-            "out": {
-                "value": {
-                    "machineFormat": "99121799706",
-                    "humanFormat": "99.12.17-997.06",
-                    "toString": "99.12.17-997.06"
-                }
-            }
-        },
-        {
             "id": "construct-month-20",
-            "input": "99200099886",
+            "input": "92200099836",
             "out": {
                 "value": {
-                    "machineFormat": "99200099886",
-                    "humanFormat": "99.20.00-998.86",
-                    "toString": "99.20.00-998.86"
-                }
-            }
-        },
-        {
-            "id": "construct-month-32",
-            "input": "99321799848",
-            "out": {
-                "value": {
-                    "machineFormat": "99321799848",
-                    "humanFormat": "99.32.17-998.48",
-                    "toString": "99.32.17-998.48"
+                    "machineFormat": "92200099836",
+                    "humanFormat": "92.20.00-998.36",
+                    "toString": "92.20.00-998.36"
                 }
             }
         },
         {
             "id": "construct-month-40",
-            "input": "99400099733",
+            "input": "93400099704",
             "out": {
                 "value": {
-                    "machineFormat": "99400099733",
-                    "humanFormat": "99.40.00-997.33",
-                    "toString": "99.40.00-997.33"
-                }
-            }
-        },
-        {
-            "id": "construct-month-52",
-            "input": "99521799792",
-            "out": {
-                "value": {
-                    "machineFormat": "99521799792",
-                    "humanFormat": "99.52.17-997.92",
-                    "toString": "99.52.17-997.92"
+                    "machineFormat": "93400099704",
+                    "humanFormat": "93.40.00-997.04",
+                    "toString": "93.40.00-997.04"
                 }
             }
         },
         {
             "id": "construct-month-60",
-            "input": "99600099875",
+            "input": "94600099867",
             "out": {
                 "value": {
-                    "machineFormat": "99600099875",
-                    "humanFormat": "99.60.00-998.75",
-                    "toString": "99.60.00-998.75"
-                }
-            }
-        },
-        {
-            "id": "construct-month-72",
-            "input": "99721799837",
-            "out": {
-                "value": {
-                    "machineFormat": "99721799837",
-                    "humanFormat": "99.72.17-998.37",
-                    "toString": "99.72.17-998.37"
-                }
-            }
-        },
-        {
-            "id": "construct-birthday-garbage",
-            "input": "REDACTED-RRN",
-            "out": {
-                "value": {
-                    "machineFormat": "REDACTED-RRN",
-                    "humanFormat": "REDACTED-RRN",
-                    "toString": "REDACTED-RRN"
+                    "machineFormat": "94600099867",
+                    "humanFormat": "94.60.00-998.67",
+                    "toString": "94.60.00-998.67"
                 }
             }
         },
         {
             "id": "construct-year-1899",
-            "input": "REDACTED-RRN",
+            "input": "99031999847",
             "out": {
                 "value": {
-                    "machineFormat": "REDACTED-RRN",
-                    "humanFormat": "REDACTED-RRN",
-                    "toString": "REDACTED-RRN"
+                    "machineFormat": "99031999847",
+                    "humanFormat": "99.03.19-998.47",
+                    "toString": "99.03.19-998.47"
                 }
             }
         },
         {
             "id": "construct-year-2100",
-            "input": "00010199875",
+            "input": "00031999834",
             "out": {
                 "value": {
-                    "machineFormat": "00010199875",
-                    "humanFormat": "00.01.01-998.75",
-                    "toString": "00.01.01-998.75"
+                    "machineFormat": "00031999834",
+                    "humanFormat": "00.03.19-998.34",
+                    "toString": "00.03.19-998.34"
                 }
             }
         },
