@@ -39,9 +39,9 @@
         },
         {
             "id": "format-leading-zero-check-digits",
-            "input": "99010899705",
+            "input": "REDACTED-RRN",
             "out": {
-                "value": "99.01.08-997.05"
+                "value": "REDACTED-RRN"
             }
         },
         {

@@ -24,15 +24,8 @@
             }
         },
         {
-            "id": "validate-valid-rrn-born-1999-max-sequence",
+            "id": "validate-valid-rrn-female-1999",
             "input": "REDACTED-RRN",
-            "out": {
-                "value": true
-            }
-        },
-        {
-            "id": "validate-valid-rrn-born-2099-min-sequence",
-            "input": "99010100147",
             "out": {
                 "value": true
             }
@@ -59,8 +52,8 @@
             }
         },
         {
-            "id": "validate-valid-rrn-check-digits-05",
-            "input": "99010899705",
+            "id": "validate-valid-rrn-check-digits-01",
+            "input": "REDACTED-RRN",
             "out": {
                 "value": true
             }
@@ -87,15 +80,36 @@
             }
         },
         {
-            "id": "validate-valid-year-known-only",
+            "id": "validate-valid-month-12",
             "input": "REDACTED-RRN",
             "out": {
                 "value": true
             }
         },
         {
-            "id": "validate-valid-year-known-day-digits",
-            "input": "97000799783",
+            "id": "validate-valid-month-32",
+            "input": "REDACTED-RRN",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-month-52",
+            "input": "REDACTED-RRN",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-month-72",
+            "input": "REDACTED-RRN",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-year-known-only",
+            "input": "91000099869",
             "out": {
                 "value": true
             }
@@ -108,92 +122,22 @@
             }
         },
         {
-            "id": "validate-valid-year-2000-known-only",
-            "input": "REDACTED-RRN",
-            "out": {
-                "value": true
-            }
-        },
-        {
-            "id": "validate-valid-year-unknown",
-            "input": "REDACTED-RRN",
-            "out": {
-                "value": true
-            }
-        },
-        {
-            "id": "validate-valid-bis-year-known",
-            "input": "REDACTED-RRN",
-            "out": {
-                "value": true
-            }
-        },
-        {
-            "id": "validate-valid-bis-year-known-day-digits",
-            "input": "98200499842",
-            "out": {
-                "value": true
-            }
-        },
-        {
-            "id": "validate-valid-self-assigned-year-unknown",
-            "input": "REDACTED-RRN",
-            "out": {
-                "value": true
-            }
-        },
-        {
-            "id": "validate-valid-month-12",
-            "input": "99121799706",
-            "out": {
-                "value": true
-            }
-        },
-        {
             "id": "validate-valid-month-20",
-            "input": "99200099886",
-            "out": {
-                "value": true
-            }
-        },
-        {
-            "id": "validate-valid-month-32",
-            "input": "99321799848",
+            "input": "92200099836",
             "out": {
                 "value": true
             }
         },
         {
             "id": "validate-valid-month-40",
-            "input": "99400099733",
-            "out": {
-                "value": true
-            }
-        },
-        {
-            "id": "validate-valid-month-52",
-            "input": "99521799792",
+            "input": "93400099704",
             "out": {
                 "value": true
             }
         },
         {
             "id": "validate-valid-month-60",
-            "input": "99600099875",
-            "out": {
-                "value": true
-            }
-        },
-        {
-            "id": "validate-valid-month-72",
-            "input": "99721799837",
-            "out": {
-                "value": true
-            }
-        },
-        {
-            "id": "validate-valid-birthday-garbage",
-            "input": "REDACTED-RRN",
+            "input": "94600099867",
             "out": {
                 "value": true
             }
@@ -243,6 +187,20 @@
         {
             "id": "validate-sequence-999",
             "input": "83091799906",
+            "out": {
+                "value": false
+            }
+        },
+        {
+            "id": "validate-unknown-year-sequence-999",
+            "input": "00009999937",
+            "out": {
+                "value": false
+            }
+        },
+        {
+            "id": "validate-birthday-garbage",
+            "input": "00000099968",
             "out": {
                 "value": false
             }

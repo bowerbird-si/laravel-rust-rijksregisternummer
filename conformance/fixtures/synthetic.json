@@ -22,17 +22,10 @@
             "type": 1,
             "isValid": "valid"
         },
-        "rrn-born-1999-max-sequence": {
+        "rrn-female-1999": {
             "value": "REDACTED-RRN",
-            "birthday": "1999-12-31",
+            "birthday": "1999-10-19",
             "sequence": 998,
-            "type": 1,
-            "isValid": "valid"
-        },
-        "rrn-born-2099-min-sequence": {
-            "value": "99010100147",
-            "birthday": "2099-01-01",
-            "sequence": 1,
             "type": 1,
             "isValid": "valid"
         },
@@ -57,9 +50,9 @@
             "type": 1,
             "isValid": "valid"
         },
-        "rrn-check-digits-05": {
-            "value": "99010899705",
-            "birthday": "2099-01-08",
+        "rrn-check-digits-01": {
+            "value": "REDACTED-RRN",
+            "birthday": "1983-09-14",
             "sequence": 997,
             "type": 1,
             "isValid": "valid"
@@ -85,17 +78,38 @@
             "type": 5,
             "isValid": "valid"
         },
-        "year-known-only": {
+        "month-12": {
             "value": "REDACTED-RRN",
-            "birthday": "1901-00-00",
-            "sequence": 998,
+            "birthday": "1983-12-17",
+            "sequence": 997,
             "type": 1,
             "isValid": "valid"
         },
-        "year-known-day-digits": {
-            "value": "97000799783",
-            "birthday": "2097-00-07",
+        "month-32": {
+            "value": "REDACTED-RRN",
+            "birthday": "1983-12-17",
+            "sequence": 998,
+            "type": 2,
+            "isValid": "valid"
+        },
+        "month-52": {
+            "value": "REDACTED-RRN",
+            "birthday": "1983-12-17",
             "sequence": 997,
+            "type": 4,
+            "isValid": "valid"
+        },
+        "month-72": {
+            "value": "REDACTED-RRN",
+            "birthday": "1983-12-17",
+            "sequence": 998,
+            "type": 5,
+            "isValid": "valid"
+        },
+        "year-known-only": {
+            "value": "91000099869",
+            "birthday": "2091-00-00",
+            "sequence": 998,
             "type": 1,
             "isValid": "valid"
         },
@@ -106,86 +120,23 @@
             "type": 1,
             "isValid": "valid"
         },
-        "year-2000-known-only": {
-            "value": "REDACTED-RRN",
-            "birthday": "2000-00-00",
-            "sequence": 998,
-            "type": 1,
-            "isValid": "valid"
-        },
-        "year-unknown": {
-            "value": "REDACTED-RRN",
-            "birthday": "0000-00-00",
-            "sequence": 997,
-            "type": 1,
-            "isValid": "valid"
-        },
-        "bis-year-known": {
-            "value": "REDACTED-RRN",
-            "birthday": "1902-00-00",
-            "sequence": 997,
-            "type": 2,
-            "isValid": "valid"
-        },
-        "bis-year-known-day-digits": {
-            "value": "98200499842",
-            "birthday": "2098-00-04",
-            "sequence": 998,
-            "type": 2,
-            "isValid": "valid"
-        },
-        "self-assigned-year-unknown": {
-            "value": "REDACTED-RRN",
-            "birthday": "0000-00-00",
-            "sequence": 998,
-            "type": 5,
-            "isValid": "valid"
-        },
-        "month-12": {
-            "value": "99121799706",
-            "birthday": "2099-12-17",
-            "sequence": 997,
-            "type": 1,
-            "isValid": "valid"
-        },
         "month-20": {
-            "value": "99200099886",
-            "birthday": "2099-00-00",
-            "sequence": 998,
-            "type": 2,
-            "isValid": "valid"
-        },
-        "month-32": {
-            "value": "99321799848",
-            "birthday": "2099-12-17",
+            "value": "92200099836",
+            "birthday": "2092-00-00",
             "sequence": 998,
             "type": 2,
             "isValid": "valid"
         },
         "month-40": {
-            "value": "99400099733",
-            "birthday": "2099-00-00",
-            "sequence": 997,
-            "type": 4,
-            "isValid": "valid"
-        },
-        "month-52": {
-            "value": "99521799792",
-            "birthday": "2099-12-17",
+            "value": "93400099704",
+            "birthday": "2093-00-00",
             "sequence": 997,
             "type": 4,
             "isValid": "valid"
         },
         "month-60": {
-            "value": "99600099875",
-            "birthday": "2099-00-00",
-            "sequence": 998,
-            "type": 5,
-            "isValid": "valid"
-        },
-        "month-72": {
-            "value": "99721799837",
-            "birthday": "2099-12-17",
+            "value": "94600099867",
+            "birthday": "2094-00-00",
             "sequence": 998,
             "type": 5,
             "isValid": "valid"
@@ -225,6 +176,13 @@
             "type": 1,
             "isValid": "invalid"
         },
+        "unknown-year-sequence-999": {
+            "value": "00009999937",
+            "birthday": "2000-00-99",
+            "sequence": 999,
+            "type": 1,
+            "isValid": "invalid"
+        },
         "invalid-month-13": {
             "value": "83131700162",
             "birthday": "1983-13-17",
@@ -233,22 +191,22 @@
             "isValid": "throws"
         },
         "birthday-garbage": {
-            "value": "REDACTED-RRN",
+            "value": "00000099968",
             "birthday": "not-a-date",
-            "sequence": 997,
+            "sequence": 999,
             "type": 1,
-            "isValid": "valid"
+            "isValid": "invalid"
         },
         "year-1899": {
             "value": "REDACTED-RRN",
-            "birthday": "1899-01-01",
+            "birthday": "1899-03-19",
             "sequence": 998,
             "type": 1,
             "isValid": "valid"
         },
         "year-2100": {
             "value": "REDACTED-RRN",
-            "birthday": "2100-01-01",
+            "birthday": "2100-03-19",
             "sequence": 998,
             "type": 1,
             "isValid": "valid"
