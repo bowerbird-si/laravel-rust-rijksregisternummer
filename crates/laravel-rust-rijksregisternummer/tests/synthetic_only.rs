@@ -14,16 +14,9 @@ use std::path::{Path, PathBuf};
 use laravel_rust_rijksregisternummer::{Rijksregisternummer, RrnError, is_valid};
 use serde_json::Value;
 
-/// Kit files and lock files hold hashes, not register numbers.
-const SKIPPED_DIRS: &[&str] = &[
-    ".git",
-    ".agents",
-    ".claude",
-    ".github",
-    "target",
-    "vendor",
-    "node_modules",
-];
+/// Hidden entries are tool and kit files, not package content: when CI runs, the kit's reusable workflow
+/// clones the kit into a hidden folder inside this checkout.
+const SKIPPED_DIRS: &[&str] = &["target", "vendor", "node_modules"];
 const SKIPPED_FILES: &[&str] = &["Cargo.lock", "conformance/php/composer.lock"];
 
 fn repo_root() -> PathBuf {
@@ -187,7 +180,7 @@ fn source_files(dir: &Path) -> Vec<PathBuf> {
             continue;
         };
         let name = path.file_name().unwrap_or_default().to_string_lossy();
-        if metadata.is_symlink() {
+        if metadata.is_symlink() || name.starts_with('.') {
             continue;
         }
         if metadata.is_dir() {
