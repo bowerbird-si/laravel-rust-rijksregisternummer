@@ -1,0 +1,199 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.4.27",
+        "packages": {
+            "setbased/exception": "2.6.0",
+            "setbased/rijksregisternummer": "1.6.1"
+        }
+    },
+    "group": "clean",
+    "cases": [
+        {
+            "id": "clean-null",
+            "input": {
+                "value": null,
+                "mode": "separators"
+            },
+            "out": {
+                "value": ""
+            }
+        },
+        {
+            "id": "clean-empty",
+            "input": {
+                "value": "",
+                "mode": "separators"
+            },
+            "out": {
+                "value": ""
+            }
+        },
+        {
+            "id": "clean-human-format",
+            "input": {
+                "value": "83.09.17-997.08",
+                "mode": "separators"
+            },
+            "out": {
+                "value": "83091799708"
+            }
+        },
+        {
+            "id": "clean-machine-format",
+            "input": {
+                "value": "83091799708",
+                "mode": "separators"
+            },
+            "out": {
+                "value": "83091799708"
+            }
+        },
+        {
+            "id": "clean-zero",
+            "input": {
+                "value": "0",
+                "mode": "separators"
+            },
+            "out": {
+                "value": "0"
+            }
+        },
+        {
+            "id": "clean-spaces",
+            "input": {
+                "value": "83 09 17 997 08",
+                "mode": "separators"
+            },
+            "out": {
+                "value": "83091799708"
+            }
+        },
+        {
+            "id": "clean-dots-space-dash",
+            "input": {
+                "value": "83.09.17 - 997.08",
+                "mode": "separators"
+            },
+            "out": {
+                "value": "83091799708"
+            }
+        },
+        {
+            "id": "clean-slash-kept",
+            "input": {
+                "value": "8309/1799708",
+                "mode": "separators"
+            },
+            "out": {
+                "value": "8309/1799708"
+            }
+        },
+        {
+            "id": "clean-tab-kept",
+            "input": {
+                "value": "83091799708\t",
+                "mode": "separators"
+            },
+            "out": {
+                "value": "83091799708\t"
+            }
+        },
+        {
+            "id": "clean-letters-kept",
+            "input": {
+                "value": "abc83091799708",
+                "mode": "separators"
+            },
+            "out": {
+                "value": "abc83091799708"
+            }
+        },
+        {
+            "id": "clean-arabic-indic-kept",
+            "input": {
+                "value": "٨٣٠٩١٧٩٩٧٠٨",
+                "mode": "separators"
+            },
+            "out": {
+                "value": "٨٣٠٩١٧٩٩٧٠٨"
+            }
+        },
+        {
+            "id": "clean-non-digits-mode",
+            "input": {
+                "value": "830\n9179\b97é08",
+                "mode": "non_digits"
+            },
+            "out": {
+                "value": "83091799708"
+            }
+        },
+        {
+            "id": "clean-non-digits-mode-slash",
+            "input": {
+                "value": "8309/1799708",
+                "mode": "non_digits"
+            },
+            "out": {
+                "value": "83091799708"
+            }
+        },
+        {
+            "id": "clean-non-digits-mode-letters",
+            "input": {
+                "value": "abc83091799708",
+                "mode": "non_digits"
+            },
+            "out": {
+                "value": "83091799708"
+            }
+        },
+        {
+            "id": "clean-non-digits-mode-arabic-indic",
+            "input": {
+                "value": "٨٣٠٩١٧٩٩٧٠٨",
+                "mode": "non_digits"
+            },
+            "out": {
+                "value": ""
+            }
+        },
+        {
+            "id": "clean-non-digits-mode-null",
+            "input": {
+                "value": null,
+                "mode": "non_digits"
+            },
+            "out": {
+                "value": ""
+            }
+        },
+        {
+            "id": "clean-custom-pattern",
+            "input": {
+                "value": "83 09 17 997 08",
+                "mode": "pattern:/[.\\-]/"
+            },
+            "out": {
+                "value": "83 09 17 997 08"
+            }
+        },
+        {
+            "id": "clean-malformed-pattern",
+            "input": {
+                "value": "83091799708",
+                "mode": "pattern:/["
+            },
+            "out": {
+                "warnings": [
+                    {
+                        "severity": "warning",
+                        "message": "preg_replace(): No ending delimiter '/' found"
+                    }
+                ],
+                "value": ""
+            }
+        }
+    ]
+}

@@ -1,0 +1,97 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.4.27",
+        "packages": {
+            "setbased/exception": "2.6.0",
+            "setbased/rijksregisternummer": "1.6.1"
+        }
+    },
+    "group": "format",
+    "cases": [
+        {
+            "id": "format-null",
+            "input": null,
+            "out": {
+                "value": null
+            }
+        },
+        {
+            "id": "format-empty",
+            "input": "",
+            "out": {
+                "value": ""
+            }
+        },
+        {
+            "id": "format-machine-format",
+            "input": "83091799708",
+            "out": {
+                "value": "83.09.17-997.08"
+            }
+        },
+        {
+            "id": "format-leading-zero-year",
+            "input": "00022999719",
+            "out": {
+                "value": "00.02.29-997.19"
+            }
+        },
+        {
+            "id": "format-leading-zero-check-digits",
+            "input": "99010899705",
+            "out": {
+                "value": "99.01.08-997.05"
+            }
+        },
+        {
+            "id": "format-ten-digits",
+            "input": "8309179970",
+            "out": {
+                "value": "8309179970"
+            }
+        },
+        {
+            "id": "format-twelve-digits",
+            "input": "830917997087",
+            "out": {
+                "value": "830917997087"
+            }
+        },
+        {
+            "id": "format-not-a-number",
+            "input": "not a number",
+            "out": {
+                "value": "not a number"
+            }
+        },
+        {
+            "id": "format-human-format",
+            "input": "83.09.17-997.08",
+            "out": {
+                "value": "83.09.17-997.08"
+            }
+        },
+        {
+            "id": "format-trailing-newline",
+            "input": "83091799708\n",
+            "out": {
+                "value": "83.09.17-997.08"
+            }
+        },
+        {
+            "id": "format-trailing-crlf",
+            "input": "83091799708\r\n",
+            "out": {
+                "value": "83091799708\r\n"
+            }
+        },
+        {
+            "id": "format-arabic-indic",
+            "input": "٨٣٠٩١٧٩٩٧٠٨",
+            "out": {
+                "value": "٨٣٠٩١٧٩٩٧٠٨"
+            }
+        }
+    ]
+}

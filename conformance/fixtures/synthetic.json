@@ -1,0 +1,344 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.4.27",
+        "packages": {
+            "setbased/exception": "2.6.0",
+            "setbased/rijksregisternummer": "1.6.1"
+        }
+    },
+    "numbers": {
+        "rrn-male-1983": {
+            "value": "83091799708",
+            "birthday": "1983-09-17",
+            "sequence": 997,
+            "type": 1,
+            "isValid": "valid"
+        },
+        "rrn-female-1990": {
+            "value": "90110299836",
+            "birthday": "1990-11-02",
+            "sequence": 998,
+            "type": 1,
+            "isValid": "valid"
+        },
+        "rrn-born-1999-max-sequence": {
+            "value": "REDACTED-RRN",
+            "birthday": "1999-12-31",
+            "sequence": 998,
+            "type": 1,
+            "isValid": "valid"
+        },
+        "rrn-born-2099-min-sequence": {
+            "value": "99010100147",
+            "birthday": "2099-01-01",
+            "sequence": 1,
+            "type": 1,
+            "isValid": "valid"
+        },
+        "rrn-born-2004": {
+            "value": "04063099803",
+            "birthday": "2004-06-30",
+            "sequence": 998,
+            "type": 1,
+            "isValid": "valid"
+        },
+        "rrn-leap-day-1996": {
+            "value": "96022999865",
+            "birthday": "1996-02-29",
+            "sequence": 998,
+            "type": 1,
+            "isValid": "valid"
+        },
+        "rrn-leap-day-2000": {
+            "value": "00022999719",
+            "birthday": "2000-02-29",
+            "sequence": 997,
+            "type": 1,
+            "isValid": "valid"
+        },
+        "rrn-check-digits-05": {
+            "value": "99010899705",
+            "birthday": "2099-01-08",
+            "sequence": 997,
+            "type": 1,
+            "isValid": "valid"
+        },
+        "bis-unknown-gender": {
+            "value": "83291799850",
+            "birthday": "1983-09-17",
+            "sequence": 998,
+            "type": 2,
+            "isValid": "valid"
+        },
+        "bis-known-gender": {
+            "value": "90510299726",
+            "birthday": "1990-11-02",
+            "sequence": 997,
+            "type": 4,
+            "isValid": "valid"
+        },
+        "self-assigned": {
+            "value": "04663099835",
+            "birthday": "2004-06-30",
+            "sequence": 998,
+            "type": 5,
+            "isValid": "valid"
+        },
+        "year-known-only": {
+            "value": "REDACTED-RRN",
+            "birthday": "1901-00-00",
+            "sequence": 998,
+            "type": 1,
+            "isValid": "valid"
+        },
+        "year-known-day-digits": {
+            "value": "97000799783",
+            "birthday": "2097-00-07",
+            "sequence": 997,
+            "type": 1,
+            "isValid": "valid"
+        },
+        "year-known-day-99": {
+            "value": "96009999817",
+            "birthday": "2096-00-99",
+            "sequence": 998,
+            "type": 1,
+            "isValid": "valid"
+        },
+        "year-2000-known-only": {
+            "value": "REDACTED-RRN",
+            "birthday": "2000-00-00",
+            "sequence": 998,
+            "type": 1,
+            "isValid": "valid"
+        },
+        "year-unknown": {
+            "value": "REDACTED-RRN",
+            "birthday": "0000-00-00",
+            "sequence": 997,
+            "type": 1,
+            "isValid": "valid"
+        },
+        "bis-year-known": {
+            "value": "REDACTED-RRN",
+            "birthday": "1902-00-00",
+            "sequence": 997,
+            "type": 2,
+            "isValid": "valid"
+        },
+        "bis-year-known-day-digits": {
+            "value": "98200499842",
+            "birthday": "2098-00-04",
+            "sequence": 998,
+            "type": 2,
+            "isValid": "valid"
+        },
+        "self-assigned-year-unknown": {
+            "value": "REDACTED-RRN",
+            "birthday": "0000-00-00",
+            "sequence": 998,
+            "type": 5,
+            "isValid": "valid"
+        },
+        "month-12": {
+            "value": "99121799706",
+            "birthday": "2099-12-17",
+            "sequence": 997,
+            "type": 1,
+            "isValid": "valid"
+        },
+        "month-20": {
+            "value": "99200099886",
+            "birthday": "2099-00-00",
+            "sequence": 998,
+            "type": 2,
+            "isValid": "valid"
+        },
+        "month-32": {
+            "value": "99321799848",
+            "birthday": "2099-12-17",
+            "sequence": 998,
+            "type": 2,
+            "isValid": "valid"
+        },
+        "month-40": {
+            "value": "99400099733",
+            "birthday": "2099-00-00",
+            "sequence": 997,
+            "type": 4,
+            "isValid": "valid"
+        },
+        "month-52": {
+            "value": "99521799792",
+            "birthday": "2099-12-17",
+            "sequence": 997,
+            "type": 4,
+            "isValid": "valid"
+        },
+        "month-60": {
+            "value": "99600099875",
+            "birthday": "2099-00-00",
+            "sequence": 998,
+            "type": 5,
+            "isValid": "valid"
+        },
+        "month-72": {
+            "value": "99721799837",
+            "birthday": "2099-12-17",
+            "sequence": 998,
+            "type": 5,
+            "isValid": "valid"
+        },
+        "invalid-date-feb-30": {
+            "value": "04023000102",
+            "birthday": "2004-02-30",
+            "sequence": 1,
+            "type": 1,
+            "isValid": "invalid"
+        },
+        "invalid-date-feb-29": {
+            "value": "01022900166",
+            "birthday": "2001-02-29",
+            "sequence": 1,
+            "type": 1,
+            "isValid": "invalid"
+        },
+        "invalid-date-april-31": {
+            "value": "04043100183",
+            "birthday": "2004-04-31",
+            "sequence": 1,
+            "type": 1,
+            "isValid": "invalid"
+        },
+        "sequence-zero": {
+            "value": "83091700035",
+            "birthday": "1983-09-17",
+            "sequence": 0,
+            "type": 1,
+            "isValid": "invalid"
+        },
+        "sequence-999": {
+            "value": "83091799906",
+            "birthday": "1983-09-17",
+            "sequence": 999,
+            "type": 1,
+            "isValid": "invalid"
+        },
+        "invalid-month-13": {
+            "value": "83131700162",
+            "birthday": "1983-13-17",
+            "sequence": 1,
+            "type": 1,
+            "isValid": "throws"
+        },
+        "birthday-garbage": {
+            "value": "REDACTED-RRN",
+            "birthday": "not-a-date",
+            "sequence": 997,
+            "type": 1,
+            "isValid": "valid"
+        },
+        "year-1899": {
+            "value": "REDACTED-RRN",
+            "birthday": "1899-01-01",
+            "sequence": 998,
+            "type": 1,
+            "isValid": "valid"
+        },
+        "year-2100": {
+            "value": "00010199875",
+            "birthday": "2100-01-01",
+            "sequence": 998,
+            "type": 1,
+            "isValid": "valid"
+        }
+    },
+    "derived": {
+        "a_human": {
+            "of": "rrn-male-1983",
+            "how": "human format yy.mm.dd-nnn.cc",
+            "value": "83.09.17-997.08"
+        },
+        "a_spaces": {
+            "of": "rrn-male-1983",
+            "how": "groups joined by spaces",
+            "value": "83 09 17 997 08"
+        },
+        "a_dots_space_dash": {
+            "of": "rrn-male-1983",
+            "how": "groups joined by dots, a space and a dash",
+            "value": "83.09.17 - 997.08"
+        },
+        "a_leading_space": {
+            "of": "rrn-male-1983",
+            "how": "leading space",
+            "value": " 83091799708"
+        },
+        "a_trailing_space": {
+            "of": "rrn-male-1983",
+            "how": "trailing space",
+            "value": "83091799708 "
+        },
+        "a_slash": {
+            "of": "rrn-male-1983",
+            "how": "slash after the fourth digit",
+            "value": "8309/1799708"
+        },
+        "a_tab": {
+            "of": "rrn-male-1983",
+            "how": "trailing tab",
+            "value": "83091799708\t"
+        },
+        "a_letters": {
+            "of": "rrn-male-1983",
+            "how": "prefix abc",
+            "value": "abc83091799708"
+        },
+        "a_arabic_indic": {
+            "of": "rrn-male-1983",
+            "how": "each digit replaced by an Arabic-Indic digit",
+            "value": "٨٣٠٩١٧٩٩٧٠٨"
+        },
+        "a_mixed_nondigits": {
+            "of": "rrn-male-1983",
+            "how": "a newline, a backspace and a non-ASCII letter inserted",
+            "value": "830\n9179\b97é08"
+        },
+        "a_ten_digits": {
+            "of": "rrn-male-1983",
+            "how": "last digit dropped",
+            "value": "8309179970"
+        },
+        "a_twelve_digits": {
+            "of": "rrn-male-1983",
+            "how": "a 7 appended",
+            "value": "830917997087"
+        },
+        "a_trailing_newline": {
+            "of": "rrn-male-1983",
+            "how": "trailing LF",
+            "value": "83091799708\n"
+        },
+        "a_trailing_crlf": {
+            "of": "rrn-male-1983",
+            "how": "trailing CRLF",
+            "value": "83091799708\r\n"
+        },
+        "a_leading_newline": {
+            "of": "rrn-male-1983",
+            "how": "leading LF",
+            "value": "\n83091799708"
+        },
+        "a_wrong_check": {
+            "of": "rrn-male-1983",
+            "how": "last check digit plus one, modulo ten",
+            "value": "83091799709"
+        },
+        "case-create-sequence-1000": {
+            "of": "the input of case create-sequence-1000",
+            "how": "PHP create() output for a made-up case input",
+            "value": "830917100005"
+        }
+    }
+}
