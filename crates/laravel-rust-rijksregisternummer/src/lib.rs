@@ -568,8 +568,11 @@ impl serde::Serialize for Rijksregisternummer {
 
 #[cfg(feature = "serde")]
 impl<'de> serde::Deserialize<'de> for Rijksregisternummer {
+    /// Deserializes through [`Rijksregisternummer::parse`]. A value that is not a string gives a fixed
+    /// message: the deserializer's own error quotes the value, and that value may be a register number.
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let text = String::deserialize(deserializer)?;
+        const NOT_A_STRING: &str = "a national register number must be a string";
+        let text = String::deserialize(deserializer).map_err(|_| serde::de::Error::custom(NOT_A_STRING))?;
         Self::parse(&text).map_err(serde::de::Error::custom)
     }
 }
@@ -714,6 +717,37 @@ mod tests {
         assert!(serde_json::from_str::<Rijksregisternummer>("\"83091799709\"").is_err());
     }
 
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_errors_never_echo_the_number() {
+        // A deserializer's own error quotes the value it could not read, and that value is a number.
+        let number = "83091799708";
+        let cases = [
+            serde_json::from_str::<Rijksregisternummer>(number),
+            serde_json::from_value(serde_json::json!(83091799708_u64)),
+            serde_json::from_value(serde_json::json!(true)),
+            serde_json::from_value(serde_json::json!([number])),
+        ];
+        for case in cases {
+            let error = case.unwrap_err();
+            let shown = format!("{error} {error:?}");
+            assert!(!shown.contains(number), "{shown}");
+            assert_eq!(error.to_string(), "a national register number must be a string");
+        }
+
+        #[derive(serde::Deserialize, Debug)]
+        struct Person {
+            national_register_number: Rijksregisternummer,
+        }
+        let person: Person =
+            serde_json::from_str(r#"{"national_register_number": "83.09.17-997.08"}"#).unwrap();
+        assert_eq!(person.national_register_number.human_format(), "83.09.17-997.08");
+        let error = serde_json::from_str::<Person>(&format!(r#"{{"national_register_number": {number}}}"#))
+            .unwrap_err();
+        let shown = format!("{error} {error:?}");
+        assert!(!shown.contains(number), "{shown}");
+    }
+
     #[test]
     fn errors_never_carry_the_whole_number() {
         // RrnError is Copy and holds a count, a month, or the year, month and day of a date that does
@@ -737,5 +771,32 @@ mod tests {
             assert!(!shown.contains(wrong_check), "{shown}");
             assert!(!shown.contains(impossible_date), "{shown}");
         }
+    }
+
+    /// PHP's getters on a number with an unknown birth year: fixture `inspect-unknown-year-sequence-999`.
+    ///
+    /// The repository holds no valid number with an unknown birth year, because the register is assigning
+    /// those series. This one has sequence 999, which the register never assigns, so the public
+    /// constructors refuse it; it is built here past that validation, only to read the getters.
+    #[test]
+    fn unknown_birth_year_getters_match_php() {
+        let text = "00009999937";
+        let number = Rijksregisternummer {
+            digits: text.as_bytes().try_into().expect("11 digits"),
+            born_2000: true,
+        };
+        assert_eq!(number.birthday(), None);
+        assert_eq!(number.birth_year(), None);
+        assert_eq!(number.birth_month(), None);
+        assert_eq!(number.birth_day_of_month(), None);
+        assert_eq!(number.check_digits(), 37);
+        assert_eq!(number.gender(), Gender::Male);
+        assert_eq!(number.sequence_number(), 999);
+        assert_eq!(number.kind(), Kind::Rijksregisternummer);
+        assert!(!number.is_known_birthday());
+        assert_eq!(
+            Rijksregisternummer::from_machine(text).unwrap_err(),
+            RrnError::SequenceOutOfRange { actual: 999 }
+        );
     }
 }

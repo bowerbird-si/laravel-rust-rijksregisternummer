@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use laravel_rust_rijksregisternummer::{Rijksregisternummer, RrnError, is_valid};
+use laravel_rust_rijksregisternummer::{Birthday, Kind, Rijksregisternummer, RrnError, is_valid};
 use serde_json::Value;
 
 /// Hidden entries are tool and kit files, not package content: when CI runs, the kit's reusable workflow
@@ -69,40 +69,120 @@ fn every_register_number_in_the_repository_is_registered() {
 }
 
 #[test]
-fn the_registry_holds_what_it_claims() {
+fn every_number_in_the_registry_comes_from_its_inputs_and_follows_the_rule() {
     let synthetic = synthetic();
     let numbers = synthetic["numbers"].as_object().expect("numbers");
-    assert!(numbers.len() >= 30, "numbers: {}", numbers.len());
+    let mut kinds = BTreeSet::new();
+    let mut categories = BTreeSet::new();
     for (key, entry) in numbers {
-        let value = entry["value"].as_str().expect("value");
+        let value = entry["value"].as_str().expect("a value");
         assert_eq!(value.len(), 11, "{key}: {value}");
-        assert!(
-            entry["birthday"].is_string() && entry["sequence"].is_i64() && entry["type"].is_i64(),
-            "{key} needs its inputs"
-        );
-        match entry["isValid"].as_str().expect("isValid") {
-            "valid" => assert!(is_valid(value), "{key}: {value}"),
-            "invalid" => assert!(!is_valid(value), "{key}: {value}"),
-            // PHP throws for it; the port rejects the month.
+        let inputs = entry["birthday"].as_str().expect("birthday");
+        let sequence = u16::try_from(entry["sequence"].as_i64().expect("sequence")).expect("sequence fits");
+        let kind = Kind::from_i64(entry["type"].as_i64().expect("type")).expect("a PHP type constant");
+        let category = entry["isValid"].as_str().expect("isValid");
+        categories.insert(category.to_owned());
+
+        let Some((year, month, day)) = birthday_parts(inputs) else {
+            // A birthday that is not a date: PHP returns a string anyway. It must not be assignable.
+            assert_eq!(category, "invalid", "{key}");
+            assert!(!is_valid(value), "{key}: {value}");
+            assert_eq!(
+                &value[6..9],
+                "999",
+                "{key}: {value} needs a sequence the register never assigns"
+            );
+            continue;
+        };
+        // PHP reads a year outside 1900-2099 as 1999 or as 2000. The emitted number says which.
+        let year = if (1900..=2099).contains(&year) {
+            year
+        } else {
+            Rijksregisternummer::from_machine(value)
+                .expect("the alias is a valid number")
+                .birth_year()
+                .expect("a complete date")
+        };
+        let made = Birthday::new(year, month, day)
+            .and_then(|birthday| Rijksregisternummer::create(birthday, sequence, kind));
+        match category {
+            "valid" => {
+                kinds.insert(kind.as_i64());
+                let number = made.expect("valid inputs make a number");
+                assert_eq!(number.machine_format(), value, "{key}: emitted digits");
+                assert_assignment_rule(key, &number);
+            }
+            "invalid" => assert!(made.is_err(), "{key}: {value} must be refused"),
             "throws" => assert_eq!(
-                Rijksregisternummer::from_machine(value).unwrap_err(),
-                RrnError::InvalidMonth {
-                    month: value[2..4].parse().expect("month")
-                },
-                "{key}: {value}"
+                made.unwrap_err(),
+                RrnError::InvalidDate { year, month, day },
+                "{key}"
             ),
             other => panic!("{key}: unknown isValid {other}"),
         }
     }
+    assert_eq!(kinds, BTreeSet::from([1, 2, 4, 5]), "every kind is made");
+    assert_eq!(
+        categories,
+        BTreeSet::from(["valid".to_owned(), "invalid".to_owned(), "throws".to_owned()])
+    );
 
     let derived = synthetic["derived"].as_object().expect("derived");
-    assert!(derived.len() >= 15, "derived: {}", derived.len());
     for (name, entry) in derived {
         assert!(
-            entry["of"].as_str().is_some_and(|of| !of.is_empty()) && entry["how"].is_string(),
+            entry["how"].is_string() && entry["of"].is_string(),
             "{name} needs its origin"
         );
+        // A value that claims to derive from a made-up number keeps its first ten digits.
+        if let Some(origin) = entry["of"].as_str().and_then(|of| numbers.get(of)) {
+            let digits: String = entry["value"]
+                .as_str()
+                .expect("a value")
+                .chars()
+                .filter(char::is_ascii_digit)
+                .collect();
+            assert!(
+                digits.is_empty() || digits.starts_with(&origin["value"].as_str().expect("a value")[..10]),
+                "{name} does not derive from {}",
+                entry["of"]
+            );
+        }
     }
+}
+
+/// The rule in `conformance/php/generate.php`, checked on a valid number.
+fn assert_assignment_rule(key: &str, number: &Rijksregisternummer) {
+    assert!(
+        matches!(number.sequence_number(), 997 | 998),
+        "{key}: sequence {} is not 997 or 998",
+        number.sequence_number()
+    );
+    match (number.birth_month(), number.birth_day_of_month()) {
+        (Some(month), Some(day)) => assert!(
+            !matches!((month, day), (1, 1) | (7, 1) | (12, 31)),
+            "{key}: a stand-in date for an unknown birthday"
+        ),
+        _ => assert!(
+            matches!(number.birth_year(), Some(2090..=2099)),
+            "{key}: an incomplete birth date needs a year in the 2090s"
+        ),
+    }
+}
+
+/// `YYYY-MM-DD` as its three numbers; `None` for anything else.
+fn birthday_parts(birthday: &str) -> Option<(u16, u8, u8)> {
+    let bytes = birthday.as_bytes();
+    if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
+        return None;
+    }
+    let pair = |start: usize| -> Option<u16> {
+        let tens = (bytes[start] as char).to_digit(10)? as u16;
+        let units = (bytes[start + 1] as char).to_digit(10)? as u16;
+
+        Some(tens * 10 + units)
+    };
+
+    Some((pair(0)? * 100 + pair(2)?, pair(5)? as u8, pair(8)? as u8))
 }
 
 #[test]

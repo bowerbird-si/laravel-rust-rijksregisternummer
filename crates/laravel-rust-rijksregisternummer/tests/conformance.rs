@@ -164,7 +164,7 @@ fn is_valid_matches_php() {
         }
         valid += usize::from(rust);
     }
-    assert_eq!(valid, 29, "valid numbers in the validate group");
+    assert_eq!(valid, 21, "valid numbers in the validate group");
 }
 
 #[test]
@@ -198,9 +198,10 @@ fn getters_match_php_for_every_valid_number() {
                 assert_eq!(actual, out, "case {id}");
                 valid += 1;
             }
-            Err(error) => match id.contains("impossible-month") {
-                true => assert_impossible_month_getters(&id, &out, &error),
-                false => {
+            Err(error) => match id.as_str() {
+                "inspect-impossible-month-throws" => assert_impossible_month_getters(&id, &out, &error),
+                "inspect-unknown-year-sequence-999" => assert_unknown_year_getters(&id, &out, &error),
+                _ => {
                     // PHP's getters still answer for a number its isValid() rejects; the port has no value.
                     assert_eq!(out["isValid"]["value"], false, "case {id}");
                     assert!(
@@ -214,7 +215,7 @@ fn getters_match_php_for_every_valid_number() {
             },
         }
     }
-    assert_eq!(valid, 31, "valid numbers inspected");
+    assert_eq!(valid, 23, "valid numbers inspected");
 }
 
 fn assert_impossible_month_getters(id: &str, out: &Value, error: &RrnError) {
@@ -225,6 +226,22 @@ fn assert_impossible_month_getters(id: &str, out: &Value, error: &RrnError) {
     assert!(out["gender"]["value"].is_string(), "case {id}: gender");
     assert_eq!(out["isBis"]["value"], false, "case {id}");
     assert_eq!(error, &RrnError::InvalidMonth { month: 13 }, "case {id}");
+}
+
+/// PHP's getters on a number with an unknown birth year. The port refuses this number because of its
+/// sequence; its getters on the same digits are checked in `src/lib.rs`, in
+/// `unknown_birth_year_getters_match_php`.
+fn assert_unknown_year_getters(id: &str, out: &Value, error: &RrnError) {
+    assert_eq!(error, &RrnError::SequenceOutOfRange { actual: 999 }, "case {id}");
+    assert_eq!(out["isValid"]["value"], false, "case {id}");
+    for getter in ["birthday", "birthYear", "birthMonth", "birthDayOfMonth"] {
+        assert_eq!(out[getter]["value"], Value::Null, "case {id}: {getter}");
+    }
+    assert_eq!(out["checkDigits"]["value"], 37, "case {id}");
+    assert_eq!(out["gender"]["value"], "M", "case {id}");
+    assert_eq!(out["sequenceNumber"]["value"], 999, "case {id}");
+    assert_eq!(out["type"]["value"], 1, "case {id}");
+    assert_eq!(out["isKnownBirthday"]["value"], false, "case {id}");
 }
 
 #[test]
@@ -272,7 +289,9 @@ fn create_matches_php_and_rejects_what_php_accepts() {
                     assert_eq!(out["object"]["error"], UNEXPECTED_VALUE, "case {id}");
                     let expected = match id.as_str() {
                         "create-sequence-zero" => RrnError::SequenceOutOfRange { actual: 0 },
-                        "create-sequence-999" => RrnError::SequenceOutOfRange { actual: 999 },
+                        "create-sequence-999" | "create-unknown-year-sequence-999" => {
+                            RrnError::SequenceOutOfRange { actual: 999 }
+                        }
                         "create-sequence-1000" => RrnError::SequenceOutOfRange { actual: 1000 },
                         _ => {
                             let text = input["birthday"].as_str().expect("birthday");
@@ -284,13 +303,19 @@ fn create_matches_php_and_rejects_what_php_accepts() {
                         }
                     };
                     assert_eq!(error, expected, "case {id}");
+                    // The check digits alone refuse the same input: create() must not be the only guard.
+                    assert_eq!(
+                        compute_check_digits(birthday, sequence, kind).unwrap_err(),
+                        expected,
+                        "case {id}: compute_check_digits"
+                    );
                 }
             },
             Err(error) => match id.as_str() {
-                // PHP read the garbage birthday as year 0, month 0, day 0.
+                // PHP read the birthday that is not a date as year 0, month 0 and day 0, and returned a string.
                 "create-birthday-garbage" | "create-birthday-empty" => {
-                    assert_eq!(php_value(&out["helper"], &id), "00000099770", "case {id}");
-                    assert_eq!(out["helper"]["isValid"]["value"], true, "case {id}");
+                    assert_eq!(php_value(&out["helper"], &id), "00000099968", "case {id}");
+                    assert_eq!(out["object"]["error"], UNEXPECTED_VALUE, "case {id}");
                     assert_eq!(error, RrnError::InvalidDateFormat, "case {id}");
                 }
                 // PHP made a valid number that reads with another century.
@@ -329,7 +354,7 @@ fn create_matches_php_and_rejects_what_php_accepts() {
             },
         }
     }
-    assert_eq!(made, 27, "numbers made on both sides");
+    assert_eq!(made, 20, "numbers made on both sides");
 }
 
 #[test]
@@ -405,5 +430,5 @@ fn constructor_matches_php() {
             }
         }
     }
-    assert_eq!(built, 34, "objects built on both sides");
+    assert_eq!(built, 26, "objects built on both sides");
 }

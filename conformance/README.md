@@ -37,14 +37,35 @@ number of a category (`valid`, `invalid`, `throws`, `all`); their ids contain th
 ## Fixture count rule
 
 `[fixtures] count` in `parity.toml` is the total number of entries in the `cases` arrays of
-`conformance/fixtures/{clean,format,validate,inspect,create,construct}.json` (18 + 12 + 46 + 36 + 42 + 51
-= 205). `synthetic.json` is the provenance list below and holds no cases.
+`conformance/fixtures/{clean,format,validate,inspect,create,construct}.json` (18 + 12 + 41 + 31 + 37 + 44
+= 183). `synthetic.json` is the provenance list below and holds no cases.
 
 ## Synthetic numbers only
 
-No real person's number appears in this repository. Every register number is made by PHP's `create()`
+No real person's number is used in this repository. Every register number is made by PHP's `create()`
 from a made-up birthday, sequence and type listed in `generate.php` (`spec()`), or derived from such a
-number by a named rule. Nothing is copied from the upstream tests or documentation.
+number by a named rule. Nothing is copied from the upstream tests or documentation, which contain numbers
+of the kinds below that the register assigns.
+
+The rule follows the register's own: instruction IT000 of the Rijksregister ("Wijze van toekenning",
+"Onvolledige geboortedatum" and "Onbekende geboortedatum") and the FAQ of the Flemish government's MAGDA
+platform.
+
+- **A complete birth date: sequence 997 (a man) or 998 (a woman).** For a complete date the sequence runs
+  from 001 to 997 for men and from 002 to 998 for women, in the order of registration, and the 500th child
+  of one gender born on one day is moved to the scheme for incomplete dates. So 997 and 998 are the 499th
+  child of that gender born that day. That has happened on the dates that stand for an unknown birthday
+  (1 January, 1 July and 31 December), which are never used here. On any other day it would take about a
+  thousand births, against about 300 a day in Belgium in recent years.
+- **An incomplete birth date (the month is unknown): only a year from 2090 to 2099.** For an incomplete
+  date the sequence is the rank within the birth year, and it rolls over to the next day digits, so every
+  past year is in use. Nobody has been born in the 2090s yet.
+- **An unknown birth year: no valid number.** Those series are in use (the `00.00.00` to `00.00.31`
+  series were exhausted by 2024). The getters for an unknown birth year are covered with the number
+  `unknown-year-sequence-999`: the register assigns sequences 001 to 998 only, so a number with 999 is
+  never anyone's, and the port's own constructors refuse it.
+- **Invalid numbers are never assigned:** a sequence of 0 or 999, a date that does not exist, or a month
+  outside the four bands.
 
 `fixtures/synthetic.json` is written by the generator and maps every number to its inputs:
 
@@ -52,10 +73,12 @@ number by a named rule. Nothing is copied from the upstream tests or documentati
   says about it (`valid`, `invalid` or `throws`);
 - `derived`: every other register-number-shaped value, with the number it derives from (`of`) and how.
 
-`tests/synthetic_only.rs` scans every text file of the repository for a run of at least 11 ASCII digits
-and for every `yy.mm.dd-nnn.cc`, and fails on any literal that `synthetic.json` does not list, with its
-file and line. So an example in the README or the docs may only use a listed number. To add one, add an
-input to `spec()` or a rule to `derivations()` and regenerate.
+Two tests keep it so. `tests/synthetic_only.rs` checks every number of `synthetic.json` against the rule
+above and reproduces it from its declared inputs, and it scans the repository for a run of at least 11
+ASCII digits and for every `yy.mm.dd-nnn.cc`, failing on any literal that `synthetic.json` does not
+list, with its file and line. So an example in the README or the docs may only use a listed number. To
+add one, add an input to `spec()` or a rule to `derivations()` and regenerate; a number that breaks the
+rule fails the test.
 
 ## Lock file
 
