@@ -1,26 +1,725 @@
-//! Rust port of setbased/rijksregisternummer: rust port of setbased/rijksregisternummer: validate, format, parse and create Belgian national register numbers for Laravel for Rust.
+//! Validate, format, parse and create Belgian national register numbers (rijksregisternummer,
+//! bisnummer and self-assigned numbers) for Laravel for Rust.
 //!
-//! Upstream: <https://github.com/SetBased/php-rijksregisternummer>
+//! A Rust port of [`setbased/rijksregisternummer`](https://github.com/SetBased/php-rijksregisternummer)
+//! (`1.6.1`). Community package, not affiliated with Laravel.
+//!
+//! # Quick start
 //!
 //! ```
-//! assert_eq!(laravel_rust_rijksregisternummer::version(), env!("CARGO_PKG_VERSION"));
+//! use laravel_rust_rijksregisternummer::{Birthday, Kind, Rijksregisternummer};
+//!
+//! // Dirty input is cleaned: dots, dashes and spaces are removed.
+//! let number = Rijksregisternummer::parse("REDACTED-RRN")?;
+//! assert_eq!(number.machine_format(), "REDACTED-RRN");
+//! assert_eq!(number.birthday().map(|date| date.to_string()), Some("1983-09-17".to_owned()));
+//! assert_eq!(number.gender().as_str(), "M");
+//! assert_eq!(number.kind(), Kind::Rijksregisternummer);
+//!
+//! let created = Rijksregisternummer::create(Birthday::new(2004, 6, 30)?, 998, Kind::Rijksregisternummer)?;
+//! assert_eq!(created.human_format(), "REDACTED-RRN");
+//! // A register number is personal data: `Display` and `Debug` never print it.
+//! assert_eq!(created.to_string(), "xx.xx.xx-xxx.xx");
+//! # Ok::<(), laravel_rust_rijksregisternummer::RrnError>(())
 //! ```
+//!
+//! Every number in this documentation is synthetic: it was generated from a made-up date and sequence.
+
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
-/// The version of this crate.
+use core::fmt;
+use core::str::FromStr;
+use std::borrow::Cow;
+
+#[cfg(feature = "laravel")]
+pub mod validation;
+
+#[cfg(feature = "laravel")]
+pub use validation::RijksregisternummerRule;
+
+mod date;
+
+pub use date::{Birthday, MAX_YEAR, MIN_YEAR, SimpleDate};
+
+use date::is_calendar_date;
+
+/// Errors returned when reading or creating a national register number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
+pub enum RrnError {
+    /// The input did not hold exactly 11 digits, or was not 11 bytes long.
+    #[error("a national register number has 11 digits, got {actual}")]
+    InvalidLength {
+        /// The number of digits after cleaning, or the length in bytes for
+        /// [`Rijksregisternummer::from_machine`].
+        actual: usize,
+    },
+
+    /// The input holds a character that is neither a digit nor one the cleaning mode removes.
+    #[error("a national register number holds only digits")]
+    InvalidCharacters,
+
+    /// The check digits match neither the 1900 nor the 2000 base.
+    #[error("the check digits do not match")]
+    InvalidChecksum,
+
+    /// The encoded month is outside the four month bands (13–19, 33–39, 53–59, 73–99).
+    ///
+    /// PHP throws an exception for such a number when its check digits are valid.
+    #[error("the encoded month {month:02} is not a month of a national register number")]
+    InvalidMonth {
+        /// The encoded month: the third and fourth digit.
+        month: u8,
+    },
+
+    /// The month is known but the day is not a day of that month.
+    #[error("{year:04}-{month:02}-{day:02} is not a calendar date")]
+    InvalidDate {
+        /// The year.
+        year: u16,
+        /// The month.
+        month: u8,
+        /// The day.
+        day: u8,
+    },
+
+    /// A date was not written as `YYYY-MM-DD`.
+    #[error("a date is written as YYYY-MM-DD")]
+    InvalidDateFormat,
+
+    /// The sequence number is not between 1 and 998.
+    #[error("the sequence number is between 1 and 998, got {actual}")]
+    SequenceOutOfRange {
+        /// The sequence number.
+        actual: u16,
+    },
+
+    /// The year is not between 1900 and 2099.
+    #[error("the year is between 1900 and 2099, got {actual}")]
+    YearOutOfRange {
+        /// The year.
+        actual: i32,
+    },
+}
+
+/// The kind of national register number, named after PHP's `TYPE_*` constants.
+///
+/// The Belgian format fixes these four kinds, so no other will ever be added.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Kind {
+    /// A rijksregisternummer (PHP's `TYPE_RIJKSREGISTERNUMMER`, 1): the encoded month is 0–12.
+    Rijksregisternummer,
+    /// A bisnummer whose gender is unknown (PHP's `TYPE_BISNUMMER_UNKNOWN_GENDER`, 2): month 20–32.
+    BisUnknownGender,
+    /// A bisnummer whose gender is known (PHP's `TYPE_BISNUMMER_KNOWN_GENDER`, 4): month 40–52.
+    BisKnownGender,
+    /// A self-assigned number (PHP's `TYPE_SELF_ASSIGNED`, 5): month 60–72.
+    SelfAssigned,
+}
+
+impl Kind {
+    /// The value of the PHP constant: 1, 2, 4 or 5.
+    #[must_use]
+    pub const fn as_i64(self) -> i64 {
+        match self {
+            Kind::Rijksregisternummer => 1,
+            Kind::BisUnknownGender => 2,
+            Kind::BisKnownGender => 4,
+            Kind::SelfAssigned => 5,
+        }
+    }
+
+    /// The kind with the value of a PHP `TYPE_*` constant; `None` for any other value, for which PHP
+    /// throws an exception.
+    #[must_use]
+    pub const fn from_i64(value: i64) -> Option<Self> {
+        match value {
+            1 => Some(Kind::Rijksregisternummer),
+            2 => Some(Kind::BisUnknownGender),
+            4 => Some(Kind::BisKnownGender),
+            5 => Some(Kind::SelfAssigned),
+            _ => None,
+        }
+    }
+
+    /// What a kind adds to the month when a number is created.
+    const fn month_offset(self) -> u8 {
+        match self {
+            Kind::Rijksregisternummer => 0,
+            Kind::BisUnknownGender => 20,
+            Kind::BisKnownGender => 40,
+            Kind::SelfAssigned => 60,
+        }
+    }
+
+    /// The kind of an encoded month, or `None` outside the four bands.
+    const fn from_encoded_month(month: u8) -> Option<Self> {
+        match month {
+            0..=12 => Some(Kind::Rijksregisternummer),
+            20..=32 => Some(Kind::BisUnknownGender),
+            40..=52 => Some(Kind::BisKnownGender),
+            60..=72 => Some(Kind::SelfAssigned),
+            _ => None,
+        }
+    }
+}
+
+/// The gender a number encodes (PHP's `RijksregisternummerHelper::getGender()`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Gender {
+    /// An odd sequence number: `"M"` in PHP.
+    Male,
+    /// An even sequence number: `"F"` in PHP.
+    Female,
+    /// A bisnummer with unknown gender: `""` in PHP.
+    Unknown,
+}
+
+impl Gender {
+    /// The string PHP returns: `"M"`, `"F"` or `""`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Gender::Male => "M",
+            Gender::Female => "F",
+            Gender::Unknown => "",
+        }
+    }
+}
+
+impl fmt::Display for Gender {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+/// The characters [`clean`] and [`Rijksregisternummer::parse_with`] remove.
+///
+/// PHP takes any regular expression here. These are its two documented uses.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum CleanMode {
+    /// Removes `.`, `-` and space: PHP's default pattern `/[\.\-\ ]/`.
+    #[default]
+    Separators,
+    /// Removes every byte that is not an ASCII digit: PHP's `/\D/`.
+    NonDigits,
+}
+
+impl CleanMode {
+    fn removes(self, byte: u8) -> bool {
+        match self {
+            CleanMode::Separators => byte == b'.' || byte == b'-' || byte == b' ',
+            CleanMode::NonDigits => !byte.is_ascii_digit(),
+        }
+    }
+}
+
+/// A validated Belgian national register number.
+///
+/// The PHP package has a `Rijksregisternummer` object and a static helper. This type is both: its methods
+/// carry the names of PHP's getters, and the helper's functions are [`is_valid`], [`clean`] and [`format()`].
+///
+/// # Example
 ///
 /// ```
-/// assert!(!laravel_rust_rijksregisternummer::version().is_empty());
+/// use laravel_rust_rijksregisternummer::Rijksregisternummer;
+///
+/// let number = Rijksregisternummer::from_machine("REDACTED-RRN")?;
+/// assert_eq!(number.human_format(), "REDACTED-RRN");
+/// assert_eq!(number.check_digits(), 3);
+/// # Ok::<(), laravel_rust_rijksregisternummer::RrnError>(())
 /// ```
-pub fn version() -> &'static str {
-    env!("CARGO_PKG_VERSION")
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct Rijksregisternummer {
+    digits: [u8; 11],
+    /// Whether the check digits select the base for people born in 2000 or later.
+    born_2000: bool,
+}
+
+impl Rijksregisternummer {
+    /// Parses a number after removing dots, dashes and spaces: the PHP object's constructor with its
+    /// default pattern.
+    ///
+    /// Separators are removed wherever they are, around the number included. Any other character that is
+    /// not a digit makes it fail.
+    ///
+    /// # Errors
+    ///
+    /// Returns every [`RrnError`] except the ones that concern creation.
+    pub fn parse(input: &str) -> Result<Self, RrnError> {
+        Self::parse_with(input, CleanMode::Separators)
+    }
+
+    /// Parses a number after removing what `mode` removes: the PHP constructor's `$formattingCharacters`.
+    ///
+    /// PHP takes any regular expression there; a malformed one makes PHP warn and clean to an empty
+    /// string. The two [`CleanMode`] values are its documented uses.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`RrnError::InvalidLength`] when the input does not hold exactly 11 digits after cleaning,
+    /// then [`RrnError::InvalidCharacters`] for a character `mode` keeps that is not a digit, then the
+    /// errors of [`Rijksregisternummer::from_machine`].
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use laravel_rust_rijksregisternummer::{CleanMode, Rijksregisternummer, RrnError};
+    ///
+    /// let number = Rijksregisternummer::parse_with("REDACTED-RRN", CleanMode::Separators)?;
+    /// assert_eq!(number.machine_format(), "REDACTED-RRN");
+    /// // Only the non-digit mode removes a slash.
+    /// assert_eq!(Rijksregisternummer::parse_with("REDACTED-RRN", CleanMode::Separators).unwrap_err(), RrnError::InvalidCharacters);
+    /// assert_eq!(Rijksregisternummer::parse_with("REDACTED-RRN", CleanMode::NonDigits)?, number);
+    /// // The digit count is checked before the characters.
+    /// assert_eq!(Rijksregisternummer::parse_with("8309/172111", CleanMode::Separators).unwrap_err(), RrnError::InvalidLength { actual: 10 });
+    /// # Ok::<(), laravel_rust_rijksregisternummer::RrnError>(())
+    /// ```
+    pub fn parse_with(input: &str, mode: CleanMode) -> Result<Self, RrnError> {
+        let mut digits = [b'0'; 11];
+        let mut count = 0usize;
+        let mut keeps_non_digit = false;
+        for &byte in input.as_bytes() {
+            if byte.is_ascii_digit() {
+                if count < 11 {
+                    digits[count] = byte;
+                }
+                count += 1;
+            } else if !mode.removes(byte) {
+                keeps_non_digit = true;
+            }
+        }
+        if count != 11 {
+            return Err(RrnError::InvalidLength { actual: count });
+        }
+        if keeps_non_digit {
+            return Err(RrnError::InvalidCharacters);
+        }
+
+        Self::checked(digits)
+    }
+
+    /// Validates 11 digits, as PHP's `RijksregisternummerHelper::isValid()`: nothing is removed first, so
+    /// a trailing newline is rejected where PHP accepts one.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`RrnError::InvalidLength`] for any length other than 11 bytes, then
+    /// [`RrnError::InvalidCharacters`] for a byte that is not a digit, then the errors of
+    /// [`Rijksregisternummer::parse`].
+    pub fn from_machine(digits: &str) -> Result<Self, RrnError> {
+        let bytes = digits.as_bytes();
+        let digits: [u8; 11] = bytes
+            .try_into()
+            .map_err(|_| RrnError::InvalidLength { actual: bytes.len() })?;
+        if !digits.iter().all(u8::is_ascii_digit) {
+            return Err(RrnError::InvalidCharacters);
+        }
+
+        Self::checked(digits)
+    }
+
+    /// Creates a number from a birthday, a sequence number and a kind (PHP's `create()`).
+    ///
+    /// Unlike PHP, this fails instead of returning a number that [`is_valid`] rejects or reads with
+    /// another century.
+    ///
+    /// # Errors
+    ///
+    /// Returns the errors of [`compute_check_digits`].
+    pub fn create(birthday: Birthday, sequence: u16, kind: Kind) -> Result<Self, RrnError> {
+        let check = compute_check_digits(birthday, sequence, kind)?;
+        let parts = birthday.parts()?;
+        let year = parts.year_digits;
+        let month = parts.month + kind.month_offset();
+        let [hundreds, tens, units] = [
+            (sequence / 100) as u8,
+            (sequence / 10 % 10) as u8,
+            (sequence % 10) as u8,
+        ];
+        let digits = [
+            b'0' + year / 10,
+            b'0' + year % 10,
+            b'0' + month / 10,
+            b'0' + month % 10,
+            b'0' + parts.day / 10,
+            b'0' + parts.day % 10,
+            b'0' + hundreds,
+            b'0' + tens,
+            b'0' + units,
+            b'0' + check / 10,
+            b'0' + check % 10,
+        ];
+
+        Self::checked(digits)
+    }
+
+    /// Checks 11 digit characters in PHP's order: check digits, month, date, sequence number.
+    fn checked(digits: [u8; 11]) -> Result<Self, RrnError> {
+        let part1 = u64::from(two(digits, 0)) * 10_000_000
+            + u64::from(two(digits, 2)) * 100_000
+            + u64::from(two(digits, 4)) * 1_000
+            + u64::from(three(digits, 6));
+        let check = u64::from(two(digits, 9));
+        let born_2000 = if check == 97 - part1 % 97 {
+            false
+        } else if check == 97 - (2_000_000_000 + part1) % 97 {
+            true
+        } else {
+            return Err(RrnError::InvalidChecksum);
+        };
+
+        let encoded_month = two(digits, 2);
+        if Kind::from_encoded_month(encoded_month).is_none() {
+            return Err(RrnError::InvalidMonth { month: encoded_month });
+        }
+        let year = (if born_2000 { 2000 } else { 1900 }) + u16::from(two(digits, 0));
+        let day = two(digits, 4);
+        if self_month(digits) != 0 && !is_calendar_date(year, self_month(digits), day) {
+            return Err(RrnError::InvalidDate {
+                year,
+                month: self_month(digits),
+                day,
+            });
+        }
+        let sequence = three(digits, 6);
+        if !(1..=998).contains(&sequence) {
+            return Err(RrnError::SequenceOutOfRange { actual: sequence });
+        }
+
+        Ok(Self { digits, born_2000 })
+    }
+
+    /// The 11 digits (PHP's `machineFormat()`).
+    #[must_use]
+    pub fn machine_format(&self) -> &str {
+        // Invariant: every constructor stores ASCII digits only, so this cannot fail.
+        match core::str::from_utf8(&self.digits) {
+            Ok(digits) => digits,
+            Err(_) => unreachable!("a Rijksregisternummer always holds ASCII digits"),
+        }
+    }
+
+    /// The number as `yy.mm.dd-nnn.cc` (PHP's `humanFormat()` and `__toString()`).
+    ///
+    /// `Display` and `Debug` print `xx.xx.xx-xxx.xx` instead: a register number is personal data, and
+    /// those are what loggers and error messages call. This method, [`Self::machine_format`] and serde
+    /// return the number.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use laravel_rust_rijksregisternummer::Rijksregisternummer;
+    ///
+    /// let number = Rijksregisternummer::from_machine("REDACTED-RRN")?;
+    /// assert_eq!(number.human_format(), "REDACTED-RRN");
+    /// assert_eq!(number.to_string(), "xx.xx.xx-xxx.xx");
+    /// assert_eq!(format!("{number:?}"), "Rijksregisternummer(\"xx.xx.xx-xxx.xx\")");
+    /// # Ok::<(), laravel_rust_rijksregisternummer::RrnError>(())
+    /// ```
+    #[must_use]
+    pub fn human_format(&self) -> String {
+        human_string(self.digits)
+    }
+
+    /// The birthday, or `None` when the month is not known (PHP's `getBirthday()`).
+    #[must_use]
+    pub fn birthday(&self) -> Option<SimpleDate> {
+        let month = self.month()?;
+        Some(SimpleDate::unchecked(self.year(), month, two(self.digits, 4)))
+    }
+
+    /// The year of birth, or `None` when it is not known (PHP's `getBirthYear()`).
+    ///
+    /// The year is unknown when the month is unknown and the year digits are `00`.
+    #[must_use]
+    pub fn birth_year(&self) -> Option<u16> {
+        let year = self.year();
+        if self.month().is_none() && (year == 1900 || year == 2000) {
+            return None;
+        }
+
+        Some(year)
+    }
+
+    /// The month of birth, 1–12, or `None` when it is not known (PHP's `getBirthMonth()`).
+    #[must_use]
+    pub fn birth_month(&self) -> Option<u8> {
+        self.month()
+    }
+
+    /// The day of the month of birth, or `None` when the month is not known (PHP's
+    /// `getBirthDayOfMonth()`).
+    #[must_use]
+    pub fn birth_day_of_month(&self) -> Option<u8> {
+        self.month()?;
+        Some(two(self.digits, 4))
+    }
+
+    /// The two check digits, 1–97 (PHP's `getCheckDigits()`).
+    #[must_use]
+    pub fn check_digits(&self) -> u8 {
+        two(self.digits, 9)
+    }
+
+    /// The sequence number, 1–998 (PHP's `getSequenceNumber()`).
+    #[must_use]
+    pub fn sequence_number(&self) -> u16 {
+        three(self.digits, 6)
+    }
+
+    /// The gender (PHP's `getGender()`): an odd sequence number is male, an even one female, and a
+    /// bisnummer with unknown gender has none.
+    #[must_use]
+    pub fn gender(&self) -> Gender {
+        if self.kind() == Kind::BisUnknownGender {
+            return Gender::Unknown;
+        }
+        if self.sequence_number().is_multiple_of(2) {
+            Gender::Female
+        } else {
+            Gender::Male
+        }
+    }
+
+    /// The kind of number (PHP's `getType()`).
+    #[must_use]
+    pub fn kind(&self) -> Kind {
+        // Invariant: validation only accepts an encoded month in one of the four bands.
+        match Kind::from_encoded_month(two(self.digits, 2)) {
+            Some(kind) => kind,
+            None => unreachable!("a Rijksregisternummer always holds a month in the four bands"),
+        }
+    }
+
+    /// Whether this is a bisnummer, with known or unknown gender (PHP's `isBis()`).
+    #[must_use]
+    pub fn is_bis(&self) -> bool {
+        matches!(self.kind(), Kind::BisUnknownGender | Kind::BisKnownGender)
+    }
+
+    /// Whether this is a rijksregisternummer (PHP's `isRijksregisternummer()`).
+    #[must_use]
+    pub fn is_rijksregisternummer(&self) -> bool {
+        self.kind() == Kind::Rijksregisternummer
+    }
+
+    /// Whether this is a self-assigned number (PHP's `isSelfAssigned()`).
+    #[must_use]
+    pub fn is_self_assigned(&self) -> bool {
+        self.kind() == Kind::SelfAssigned
+    }
+
+    /// Whether the birthday is (at least partly) known (PHP's `isKnownBirthday()`).
+    #[must_use]
+    pub fn is_known_birthday(&self) -> bool {
+        self.month().is_some()
+    }
+
+    /// The year, read with the century the check digits selected.
+    fn year(&self) -> u16 {
+        (if self.born_2000 { 2000 } else { 1900 }) + u16::from(two(self.digits, 0))
+    }
+
+    /// The month of birth from 1 to 12, or `None` when it is not known.
+    fn month(&self) -> Option<u8> {
+        let month = two(self.digits, 2) - self.kind().month_offset();
+        (month != 0).then_some(month)
+    }
+}
+
+/// What `Display` and `Debug` print instead of a register number.
+const REDACTED: &str = "xx.xx.xx-xxx.xx";
+
+impl fmt::Display for Rijksregisternummer {
+    /// Prints `xx.xx.xx-xxx.xx`, never the number: a register number is personal data, and `Display` is
+    /// what loggers and error messages call. [`Rijksregisternummer::human_format`] and
+    /// [`Rijksregisternummer::machine_format`] return it.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(REDACTED)
+    }
+}
+
+impl fmt::Debug for Rijksregisternummer {
+    /// Prints `Rijksregisternummer("xx.xx.xx-xxx.xx")`, never the number.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Rijksregisternummer(\"{self}\")")
+    }
+}
+
+impl FromStr for Rijksregisternummer {
+    type Err = RrnError;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        Self::parse(text)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for Rijksregisternummer {
+    /// Serializes the number as [`Rijksregisternummer::human_format`] writes it: serializing is
+    /// deliberate, so it is not redacted.
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&human_string(self.digits))
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for Rijksregisternummer {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        Self::parse(&text).map_err(serde::de::Error::custom)
+    }
+}
+
+/// Removes what `mode` removes (PHP's `RijksregisternummerHelper::clean()`).
+///
+/// PHP returns an empty string for `null`; Rust has no null to clean.
+///
+/// # Example
+///
+/// ```
+/// use laravel_rust_rijksregisternummer::{CleanMode, clean};
+///
+/// assert_eq!(clean("REDACTED-RRN", CleanMode::Separators), "REDACTED-RRN");
+/// assert_eq!(clean("83 09\t17", CleanMode::Separators), "8309\t17");
+/// assert_eq!(clean("83 09\t17", CleanMode::NonDigits), "830917");
+/// // PHP's `/\D/` works on bytes: a digit in another script is not an ASCII digit.
+/// assert_eq!(clean("83\u{660}\u{661}", CleanMode::NonDigits), "83");
+/// assert_eq!(clean("83\u{660}\u{661}", CleanMode::Separators), "83\u{660}\u{661}");
+/// ```
+#[must_use]
+pub fn clean(input: &str, mode: CleanMode) -> String {
+    let cleaned: Vec<u8> = input.bytes().filter(|&byte| !mode.removes(byte)).collect();
+    // Invariant: a mode removes ASCII bytes only, so what remains is still UTF-8.
+    match String::from_utf8(cleaned) {
+        Ok(cleaned) => cleaned,
+        Err(_) => unreachable!("removing ASCII bytes keeps the text valid"),
+    }
+}
+
+/// Formats 11 digits as `yy.mm.dd-nnn.cc`, and returns anything else unchanged (PHP's
+/// `RijksregisternummerHelper::format()`).
+///
+/// The digits are not validated, as in PHP. PHP accepts one trailing newline and drops it; here such
+/// input is returned unchanged.
+///
+/// # Example
+///
+/// ```
+/// use laravel_rust_rijksregisternummer::format;
+///
+/// assert_eq!(format("REDACTED-RRN"), "REDACTED-RRN");
+/// assert_eq!(format("REDACTED-RRN"), "REDACTED-RRN");
+/// ```
+#[must_use]
+pub fn format(input: &str) -> Cow<'_, str> {
+    let digits: [u8; 11] = match input.as_bytes().try_into() {
+        Ok::<[u8; 11], _>(digits) if digits.iter().all(u8::is_ascii_digit) => digits,
+        _ => return Cow::Borrowed(input),
+    };
+
+    Cow::Owned(human_string(digits))
+}
+
+/// Whether 11 digits are a valid number (PHP's `RijksregisternummerHelper::isValid()`).
+///
+/// Nothing is removed first. Where PHP throws for a number whose check digits are valid and whose month
+/// is outside the four bands, this returns `false`.
+#[must_use]
+pub fn is_valid(digits: &str) -> bool {
+    Rijksregisternummer::from_machine(digits).is_ok()
+}
+
+/// The check digits of the number that [`Rijksregisternummer::create`] makes from these parts (PHP's
+/// `computeCheckDigits()`, which returns them as two characters).
+///
+/// # Errors
+///
+/// Returns the errors of [`Birthday::new`] for the birthday, then
+/// [`RrnError::SequenceOutOfRange`] when `sequence` is not between 1 and 998.
+pub fn compute_check_digits(birthday: Birthday, sequence: u16, kind: Kind) -> Result<u8, RrnError> {
+    let parts = birthday.parts()?;
+    if !(1..=998).contains(&sequence) {
+        return Err(RrnError::SequenceOutOfRange { actual: sequence });
+    }
+    let mut number = u64::from(parts.year_digits) * 10_000
+        + u64::from(parts.month + kind.month_offset()) * 100
+        + u64::from(parts.day);
+    if parts.born_2000 {
+        number += 2_000_000;
+    }
+    number = number * 1_000 + u64::from(sequence);
+
+    Ok((97 - number % 97) as u8)
+}
+
+/// `yy.mm.dd-nnn.cc` for 11 digit characters.
+fn human_string(digits: [u8; 11]) -> String {
+    let mut human = String::with_capacity(15);
+    for (index, &digit) in digits.iter().enumerate() {
+        if matches!(index, 2 | 4 | 9) {
+            human.push('.');
+        } else if index == 6 {
+            human.push('-');
+        }
+        human.push(char::from(digit));
+    }
+    human
+}
+
+/// The month of birth of a number's digits from 0 (unknown) to 12, without the kind's offset.
+fn self_month(digits: [u8; 11]) -> u8 {
+    let offset = match Kind::from_encoded_month(two(digits, 2)) {
+        Some(kind) => kind.month_offset(),
+        // Invariant: `checked` rejects an encoded month outside the four bands before calling this.
+        None => unreachable!("the encoded month is in one of the four bands"),
+    };
+
+    two(digits, 2) - offset
+}
+
+/// The number held by two digit characters at `start`.
+fn two(digits: [u8; 11], start: usize) -> u8 {
+    (digits[start] - b'0') * 10 + (digits[start + 1] - b'0')
+}
+
+/// The number held by three digit characters at `start`.
+fn three(digits: [u8; 11], start: usize) -> u16 {
+    u16::from(two(digits, start)) * 10 + u16::from(digits[start + 2] - b'0')
 }
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     #[test]
-    fn version_is_set() {
-        assert_eq!(super::version(), env!("CARGO_PKG_VERSION"));
+    fn display_and_debug_never_print_the_number() {
+        let number = Rijksregisternummer::from_machine("REDACTED-RRN").unwrap();
+        assert_eq!(number.to_string(), "xx.xx.xx-xxx.xx");
+        assert_eq!(format!("{number:?}"), "Rijksregisternummer(\"xx.xx.xx-xxx.xx\")");
+        assert_eq!(number.human_format(), "REDACTED-RRN");
+        assert_eq!(number.machine_format(), "REDACTED-RRN");
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serde_writes_the_human_form_and_reads_any_clean_form() {
+        let number = Rijksregisternummer::from_machine("REDACTED-RRN").unwrap();
+        assert_eq!(serde_json::to_string(&number).unwrap(), "\"REDACTED-RRN\"");
+        let back: Rijksregisternummer = serde_json::from_str("\"REDACTED-RRN\"").unwrap();
+        assert_eq!(back, number);
+        assert!(serde_json::from_str::<Rijksregisternummer>("\"REDACTED-RRN\"").is_err());
+    }
+
+    #[test]
+    fn errors_name_the_field_without_the_number() {
+        // RrnError is Copy and holds only counts and month parts, never the input.
+        let text = "REDACTED-RRN";
+        let error: RrnError = Rijksregisternummer::from_machine(text).unwrap_err();
+        assert_eq!(error, RrnError::InvalidChecksum);
+        assert!(!error.to_string().contains(text));
     }
 }

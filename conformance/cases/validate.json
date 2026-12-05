@@ -1,0 +1,19 @@
+{
+  "cases": [
+    { "id": "validate-valid-*", "fn": "isValid", "each": "valid" },
+    { "id": "validate-*", "fn": "isValid", "each": "invalid" },
+    { "id": "validate-impossible-month-throws", "fn": "isValid", "each": "throws" },
+    { "id": "validate-wrong-check", "fn": "isValid", "input": { "$gen": "a_wrong_check" } },
+    { "id": "validate-ten-digits", "fn": "isValid", "input": { "$gen": "a_ten_digits" } },
+    { "id": "validate-twelve-digits", "fn": "isValid", "input": { "$gen": "a_twelve_digits" } },
+    { "id": "validate-empty", "fn": "isValid", "input": "" },
+    { "id": "validate-not-a-number", "fn": "isValid", "input": "not a number" },
+    { "id": "validate-human-format", "fn": "isValid", "input": { "$gen": "a_human" } },
+    { "id": "validate-arabic-indic", "fn": "isValid", "input": { "$gen": "a_arabic_indic" } },
+    { "id": "validate-leading-space", "fn": "isValid", "input": { "$gen": "a_leading_space" } },
+    { "id": "validate-trailing-space", "fn": "isValid", "input": { "$gen": "a_trailing_space" } },
+    { "id": "validate-leading-newline", "fn": "isValid", "input": { "$gen": "a_leading_newline" } },
+    { "id": "validate-trailing-newline", "fn": "isValid", "input": { "$gen": "a_trailing_newline" } },
+    { "id": "validate-trailing-crlf", "fn": "isValid", "input": { "$gen": "a_trailing_crlf" } }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+    "_readme": [
+        "This file locks the dependencies of your project to a known state",
+        "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
+        "This file is @generated automatically"
+    ],
+    "content-hash": "74436660d2bda45ee4d4cce1b6e98962",
+    "packages": [
+        {
+            "name": "setbased/exception",
+            "version": "2.6.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/SetBased/php-exception.git",
+                "reference": "5292f4cadddb0ed4b365bfa4b00d6e128259f68a"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/SetBased/php-exception/zipball/5292f4cadddb0ed4b365bfa4b00d6e128259f68a",
+                "reference": "5292f4cadddb0ed4b365bfa4b00d6e128259f68a",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.3"
+            },
+            "require-dev": {
+                "phing/phing": "^3.0.1",
+                "phpunit/phpunit": "^11.5.22"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "SetBased\\Exception\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Exceptions with format string",
+            "keywords": [
+                "exception",
+                "format"
+            ],
+            "support": {
+                "issues": "https://github.com/SetBased/php-exception/issues",
+                "source": "https://github.com/SetBased/php-exception/tree/2.6.0"
+            },
+            "time": "2025-06-08T14:27:27+00:00"
+        },
+        {
+            "name": "setbased/rijksregisternummer",
+            "version": "1.6.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/SetBased/php-rijksregisternummer.git",
+                "reference": "b1a3f85c7bfaa7762c1afab1145ddde84ea64f66"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/SetBased/php-rijksregisternummer/zipball/b1a3f85c7bfaa7762c1afab1145ddde84ea64f66",
+                "reference": "b1a3f85c7bfaa7762c1afab1145ddde84ea64f66",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.3",
+                "setbased/exception": "^2.6.0"
+            },
+            "require-dev": {
+                "phing/phing": "^3.0.1",
+                "phpunit/phpunit": "^11.5.22"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "SetBased\\Rijksregisternummer\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Library for handling identification numbers of the National Register of Belgium (a.k.a. Rijksregisternummer)",
+            "keywords": [
+                "BIS",
+                "Rijksregisternummer",
+                "bis-nummer",
+                "bisnummer"
+            ],
+            "support": {
+                "issues": "https://github.com/SetBased/php-rijksregisternummer/issues",
+                "source": "https://github.com/SetBased/php-rijksregisternummer/tree/1.6.1"
+            },
+            "time": "2025-06-09T06:58:57+00:00"
+        }
+    ],
+    "packages-dev": [],
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {},
+    "prefer-stable": false,
+    "prefer-lowest": false,
+    "platform": {
+        "php": "^8.4"
+    },
+    "platform-dev": {},
+    "plugin-api-version": "2.6.0"
+}

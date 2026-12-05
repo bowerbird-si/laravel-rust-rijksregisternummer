@@ -1,0 +1,28 @@
+{
+  "cases": [
+    { "id": "construct-*", "fn": "construct", "each": "valid" },
+    { "id": "construct-human-format", "fn": "construct", "input": { "value": { "$gen": "a_human" } } },
+    { "id": "construct-spaces", "fn": "construct", "input": { "value": { "$gen": "a_spaces" } } },
+    { "id": "construct-dots-space-dash", "fn": "construct", "input": { "value": { "$gen": "a_dots_space_dash" } } },
+    { "id": "construct-leading-space", "fn": "construct", "input": { "value": { "$gen": "a_leading_space" } } },
+    { "id": "construct-custom-pattern-non-digits", "fn": "construct", "input": { "value": { "$gen": "a_slash" }, "pattern": "/\\D/" } },
+    { "id": "construct-custom-pattern-removes-digits", "fn": "construct", "input": { "value": { "$number": "rrn-male-1983" }, "pattern": "/[0-9]/" } },
+    { "id": "construct-custom-pattern-arabic-indic", "fn": "construct", "input": { "value": { "$gen": "a_arabic_indic" }, "pattern": "/\\D/" } },
+    { "id": "construct-malformed-pattern", "fn": "construct", "input": { "value": { "$number": "rrn-male-1983" }, "pattern": "/[" } },
+    { "id": "construct-slash-kept", "fn": "construct", "input": { "value": { "$gen": "a_slash" } } },
+    { "id": "construct-tab-kept", "fn": "construct", "input": { "value": { "$gen": "a_tab" } } },
+    { "id": "construct-letters", "fn": "construct", "input": { "value": { "$gen": "a_letters" } } },
+    { "id": "construct-ten-digits", "fn": "construct", "input": { "value": { "$gen": "a_ten_digits" } } },
+    { "id": "construct-twelve-digits", "fn": "construct", "input": { "value": { "$gen": "a_twelve_digits" } } },
+    { "id": "construct-wrong-check", "fn": "construct", "input": { "value": { "$gen": "a_wrong_check" } } },
+    { "id": "construct-not-a-number", "fn": "construct", "input": { "value": "not a number" } },
+    { "id": "construct-null", "fn": "construct", "input": { "value": null } },
+    { "id": "construct-empty", "fn": "construct", "input": { "value": "" } },
+    { "id": "construct-invalid-date", "fn": "construct", "input": { "value": { "$number": "invalid-date-feb-30" } } },
+    { "id": "construct-sequence-zero", "fn": "construct", "input": { "value": { "$number": "sequence-zero" } } },
+    { "id": "construct-impossible-month", "fn": "construct", "input": { "value": { "$number": "invalid-month-13" } } },
+    { "id": "construct-trailing-newline", "fn": "construct", "input": { "value": { "$gen": "a_trailing_newline" } } },
+    { "id": "construct-trailing-crlf", "fn": "construct", "input": { "value": { "$gen": "a_trailing_crlf" } } },
+    { "id": "construct-leading-newline", "fn": "construct", "input": { "value": { "$gen": "a_leading_newline" } } }
+  ]
+}
