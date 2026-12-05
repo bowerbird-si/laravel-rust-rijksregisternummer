@@ -84,12 +84,21 @@ write("$outDir/synthetic.json", provenance($versions) + $registry);
  * 'valid', 'invalid' or 'throws'. The last three groups hold inputs that PHP's create() turns into a number
  * its own isValid() rejects, can't inspect, or accepts for input it should have refused.
  *
- * No made-up number can be anyone's real number. The register numbers a day in order by gender, so a
- * sequence of 997 or 998 would need about a thousand births of one gender on that day, which never happened
- * in Belgium. Every valid number here uses one of those, except the one that must show a low sequence,
- * which uses a date in 2099. Numbers whose month is unknown use a year in 1900-1904 or in the 2090s, and
- * numbers whose year is unknown use day digits 00. Invalid numbers (an impossible date, a sequence of 0 or
- * 999) are not assigned to anyone.
+ * No made-up number is anyone's real number. The rules are the register's (IT000, "Wijze van toekenning",
+ * "Onvolledige geboortedatum" and "Onbekende geboortedatum", and the FAQ of the Flemish government's MAGDA
+ * platform):
+ *
+ * - For a complete birth date the sequence runs from 001 to 997 for men and from 002 to 998 for women, in
+ *   the order of registration. The 500th child of one gender born on one day is moved to the scheme for
+ *   incomplete dates. So 997 and 998 are the 499th child of that gender born that day. That happened on the
+ *   dates used to stand for an unknown birth date (1 January, 1 July and 31 December), which are not used
+ *   here; on any other day it is far above the number of births (about 300 a day in Belgium).
+ * - For an incomplete birth date (the month or the whole date unknown) the sequence is the rank within the
+ *   birth year and rolls over to the next day digits. Those series are in use: the 00.00.00 to 00.00.31
+ *   series were exhausted by 2024. So no number with an unknown birth year is made here, and a number with
+ *   an unknown month only for a year in the 2090s, which nobody has been born in yet.
+ * - The register never assigns 000 or 999, a date that does not exist, or a month outside the four bands.
+ *   Those numbers are used where an invalid one is needed.
  *
  * @return array<string, array{0: string, 1: int, 2: int, 3: string}>
  */
@@ -101,45 +110,42 @@ function spec(): array
     $selfAssigned = H::TYPE_SELF_ASSIGNED;
 
     return [
+        // Complete birth dates.
         'rrn-male-1983' => ['1983-09-17', 997, $rrn, 'valid'],
         'rrn-female-1990' => ['1990-11-02', 998, $rrn, 'valid'],
-        'rrn-born-1999-max-sequence' => ['1999-12-31', 998, $rrn, 'valid'],
-        'rrn-born-2099-min-sequence' => ['2099-01-01', 1, $rrn, 'valid'],
+        'rrn-female-1999' => ['1999-10-19', 998, $rrn, 'valid'],
         'rrn-born-2004' => ['2004-06-30', 998, $rrn, 'valid'],
         'rrn-leap-day-1996' => ['1996-02-29', 998, $rrn, 'valid'],
         'rrn-leap-day-2000' => ['2000-02-29', 997, $rrn, 'valid'],
-        'rrn-check-digits-05' => ['2099-01-08', 997, $rrn, 'valid'],
+        'rrn-check-digits-01' => ['1983-09-14', 997, $rrn, 'valid'],
         'bis-unknown-gender' => ['1983-09-17', 998, $bisUnknown, 'valid'],
         'bis-known-gender' => ['1990-11-02', 997, $bisKnown, 'valid'],
         'self-assigned' => ['2004-06-30', 998, $selfAssigned, 'valid'],
-        'year-known-only' => ['1901-00-00', 998, $rrn, 'valid'],
-        'year-known-day-digits' => ['2097-00-07', 997, $rrn, 'valid'],
+        // The last encoded month of each band.
+        'month-12' => ['1983-12-17', 997, $rrn, 'valid'],
+        'month-32' => ['1983-12-17', 998, $bisUnknown, 'valid'],
+        'month-52' => ['1983-12-17', 997, $bisKnown, 'valid'],
+        'month-72' => ['1983-12-17', 998, $selfAssigned, 'valid'],
+        // The month is unknown: only for a year that nobody has been born in yet.
+        'year-known-only' => ['2091-00-00', 998, $rrn, 'valid'],
         'year-known-day-99' => ['2096-00-99', 998, $rrn, 'valid'],
-        'year-2000-known-only' => ['2000-00-00', 998, $rrn, 'valid'],
-        'year-unknown' => ['0000-00-00', 997, $rrn, 'valid'],
-        'bis-year-known' => ['1902-00-00', 997, $bisUnknown, 'valid'],
-        'bis-year-known-day-digits' => ['2098-00-04', 998, $bisUnknown, 'valid'],
-        'self-assigned-year-unknown' => ['0000-00-00', 998, $selfAssigned, 'valid'],
-        // The first and last encoded month of each band.
-        'month-12' => ['2099-12-17', 997, $rrn, 'valid'],
-        'month-20' => ['2099-00-00', 998, $bisUnknown, 'valid'],
-        'month-32' => ['2099-12-17', 998, $bisUnknown, 'valid'],
-        'month-40' => ['2099-00-00', 997, $bisKnown, 'valid'],
-        'month-52' => ['2099-12-17', 997, $bisKnown, 'valid'],
-        'month-60' => ['2099-00-00', 998, $selfAssigned, 'valid'],
-        'month-72' => ['2099-12-17', 998, $selfAssigned, 'valid'],
-        // A number isValid() rejects: the date does not exist, or the sequence is out of range.
+        'month-20' => ['2092-00-00', 998, $bisUnknown, 'valid'],
+        'month-40' => ['2093-00-00', 997, $bisKnown, 'valid'],
+        'month-60' => ['2094-00-00', 998, $selfAssigned, 'valid'],
+        // Invalid numbers, which the register never assigns: a date that does not exist, or a sequence of 0 or 999.
         'invalid-date-feb-30' => ['2004-02-30', 1, $rrn, 'invalid'],
         'invalid-date-feb-29' => ['2001-02-29', 1, $rrn, 'invalid'],
         'invalid-date-april-31' => ['2004-04-31', 1, $rrn, 'invalid'],
         'sequence-zero' => ['1983-09-17', 0, $rrn, 'invalid'],
         'sequence-999' => ['1983-09-17', 999, $rrn, 'invalid'],
+        // An unknown birth year, which only exists in series the register is assigning: shown with a sequence it never assigns.
+        'unknown-year-sequence-999' => ['2000-00-99', 999, $rrn, 'invalid'],
         // A number isValid() can't inspect: the month is outside the four bands.
         'invalid-month-13' => ['1983-13-17', 1, $rrn, 'throws'],
-        // Inputs PHP's create() accepts and isValid() then accepts too.
-        'birthday-garbage' => ['not-a-date', 997, $rrn, 'valid'],
-        'year-1899' => ['1899-01-01', 998, $rrn, 'valid'],
-        'year-2100' => ['2100-01-01', 998, $rrn, 'valid'],
+        // Inputs PHP's create() should refuse: a birthday that is not a date, and a year it reads as 1999 or 2000.
+        'birthday-garbage' => ['not-a-date', 999, $rrn, 'invalid'],
+        'year-1899' => ['1899-03-19', 998, $rrn, 'valid'],
+        'year-2100' => ['2100-03-19', 998, $rrn, 'valid'],
     ];
 }
 
