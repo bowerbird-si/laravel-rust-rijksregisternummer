@@ -363,17 +363,19 @@ tests = [
   "conformance/fixtures/create.json#create-invalid-date-feb-29",
   "conformance/fixtures/create.json#create-year-2100",
 ]
-reason = "PHP's object create() returns numbers its constructor then rejects, and drops the minus sign of a negative sequence in cleaning; the port returns the same typed errors as the helper."
+reason = "PHP's object create() returns numbers its constructor then rejects; the port returns the same typed errors as the helper."
 
 [[ability]]
 id = "rrn.object.to_string"
 upstream = "Rijksregisternummer::__toString()"
-status = "covered"
+status = "diverged"
 core = true
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::constructor_matches_php",
+  "crates/laravel-rust-rijksregisternummer/src/lib.rs::display_and_debug_never_print_the_number",
   "conformance/fixtures/construct.json#construct-human-format",
 ]
+reason = "PHP's __toString() returns the number. Rust's Display, which to_string(), {} and loggers use, prints xx.xx.xx-xxx.xx because a register number is personal data; human_format() returns the number, and serde writes it."
 
 [[ability]]
 id = "rrn.object.human_format"

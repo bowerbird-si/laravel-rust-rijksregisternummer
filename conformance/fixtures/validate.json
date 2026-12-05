@@ -1,0 +1,343 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.4.27",
+        "packages": {
+            "setbased/exception": "2.6.0",
+            "setbased/rijksregisternummer": "1.6.1"
+        }
+    },
+    "group": "validate",
+    "cases": [
+        {
+            "id": "validate-valid-rrn-male-1983",
+            "input": "83091799708",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-rrn-female-1990",
+            "input": "90110299836",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-rrn-born-1999-max-sequence",
+            "input": "99123199841",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-rrn-born-2099-min-sequence",
+            "input": "99010100147",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-rrn-born-2004",
+            "input": "04063099803",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-rrn-leap-day-1996",
+            "input": "96022999865",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-rrn-leap-day-2000",
+            "input": "00022999719",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-rrn-check-digits-05",
+            "input": "99010899705",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-bis-unknown-gender",
+            "input": "83291799850",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-bis-known-gender",
+            "input": "90510299726",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-self-assigned",
+            "input": "04663099835",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-year-known-only",
+            "input": "01000099890",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-year-known-day-digits",
+            "input": "97000799783",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-year-known-day-99",
+            "input": "96009999817",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-year-2000-known-only",
+            "input": "00000099801",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-year-unknown",
+            "input": "00000099770",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-bis-year-known",
+            "input": "02200099758",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-bis-year-known-day-digits",
+            "input": "98200499842",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-self-assigned-year-unknown",
+            "input": "00600099804",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-month-12",
+            "input": "99121799706",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-month-20",
+            "input": "99200099886",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-month-32",
+            "input": "99321799848",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-month-40",
+            "input": "99400099733",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-month-52",
+            "input": "99521799792",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-month-60",
+            "input": "99600099875",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-month-72",
+            "input": "99721799837",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-birthday-garbage",
+            "input": "00000099770",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-year-1899",
+            "input": "99010199888",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-valid-year-2100",
+            "input": "00010199875",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-invalid-date-feb-30",
+            "input": "04023000102",
+            "out": {
+                "value": false
+            }
+        },
+        {
+            "id": "validate-invalid-date-feb-29",
+            "input": "01022900166",
+            "out": {
+                "value": false
+            }
+        },
+        {
+            "id": "validate-invalid-date-april-31",
+            "input": "04043100183",
+            "out": {
+                "value": false
+            }
+        },
+        {
+            "id": "validate-sequence-zero",
+            "input": "83091700035",
+            "out": {
+                "value": false
+            }
+        },
+        {
+            "id": "validate-sequence-999",
+            "input": "83091799906",
+            "out": {
+                "value": false
+            }
+        },
+        {
+            "id": "validate-impossible-month-throws",
+            "input": "83131700162",
+            "out": {
+                "error": "SetBased\\Exception\\FallenException",
+                "message": "Unknown or unexpected value '13' for 'month'."
+            }
+        },
+        {
+            "id": "validate-wrong-check",
+            "input": "83091799709",
+            "out": {
+                "value": false
+            }
+        },
+        {
+            "id": "validate-ten-digits",
+            "input": "8309179970",
+            "out": {
+                "value": false
+            }
+        },
+        {
+            "id": "validate-twelve-digits",
+            "input": "830917997087",
+            "out": {
+                "value": false
+            }
+        },
+        {
+            "id": "validate-empty",
+            "input": "",
+            "out": {
+                "value": false
+            }
+        },
+        {
+            "id": "validate-not-a-number",
+            "input": "not a number",
+            "out": {
+                "value": false
+            }
+        },
+        {
+            "id": "validate-human-format",
+            "input": "83.09.17-997.08",
+            "out": {
+                "value": false
+            }
+        },
+        {
+            "id": "validate-arabic-indic",
+            "input": "٨٣٠٩١٧٩٩٧٠٨",
+            "out": {
+                "value": false
+            }
+        },
+        {
+            "id": "validate-leading-space",
+            "input": " 83091799708",
+            "out": {
+                "value": false
+            }
+        },
+        {
+            "id": "validate-trailing-space",
+            "input": "83091799708 ",
+            "out": {
+                "value": false
+            }
+        },
+        {
+            "id": "validate-leading-newline",
+            "input": "\n83091799708",
+            "out": {
+                "value": false
+            }
+        },
+        {
+            "id": "validate-trailing-newline",
+            "input": "83091799708\n",
+            "out": {
+                "value": true
+            }
+        },
+        {
+            "id": "validate-trailing-crlf",
+            "input": "83091799708\r\n",
+            "out": {
+                "value": false
+            }
+        }
+    ]
+}
