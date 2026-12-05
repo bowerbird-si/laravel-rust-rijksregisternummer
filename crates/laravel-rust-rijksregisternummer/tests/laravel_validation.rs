@@ -24,6 +24,20 @@ struct Person {
     national_register_number: String,
 }
 
+/// The form the README and the guide show: `required` inside the attribute.
+#[derive(Serialize, Validate)]
+struct RequiredPerson {
+    #[validate(required, RijksregisternummerRule::new())]
+    national_register_number: String,
+}
+
+/// An optional field: no value is allowed, a value must be a valid number.
+#[derive(Serialize, Validate)]
+struct OptionalPerson {
+    #[validate(RijksregisternummerRule::new())]
+    national_register_number: Option<String>,
+}
+
 #[tokio::test]
 async fn rule_accepts_valid_numbers_clean_or_dirty() {
     let rules = Rules::new().field(FIELD, [Rule::custom(RijksregisternummerRule::new())]);
@@ -120,4 +134,35 @@ async fn null_needs_nullable_and_other_types_fail() {
             .await
             .is_err()
     );
+}
+
+#[tokio::test]
+async fn the_derive_forms_shown_in_the_docs_behave_as_documented() {
+    // `required` inside the attribute: an empty or blank field fails, a valid number passes.
+    for invalid in ["", "   ", "REDACTED-RRN"] {
+        let person = RequiredPerson {
+            national_register_number: invalid.to_owned(),
+        };
+        assert!(person.validate().await.is_err(), "{invalid:?}");
+    }
+    for valid in ["REDACTED-RRN", "REDACTED-RRN"] {
+        let person = RequiredPerson {
+            national_register_number: valid.to_owned(),
+        };
+        assert!(person.validate().await.is_ok(), "{valid:?}");
+    }
+
+    // An Option<String> field is nullable: no value passes, a value is checked.
+    let none = OptionalPerson {
+        national_register_number: None,
+    };
+    assert!(none.validate().await.is_ok());
+    let valid = OptionalPerson {
+        national_register_number: Some("REDACTED-RRN".to_owned()),
+    };
+    assert!(valid.validate().await.is_ok());
+    let invalid = OptionalPerson {
+        national_register_number: Some("83.09.17-997.09".to_owned()),
+    };
+    assert!(invalid.validate().await.is_err());
 }

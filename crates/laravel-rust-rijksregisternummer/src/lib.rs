@@ -715,11 +715,27 @@ mod tests {
     }
 
     #[test]
-    fn errors_name_the_field_without_the_number() {
-        // RrnError is Copy and holds only counts and month parts, never the input.
-        let text = "REDACTED-RRN";
-        let error: RrnError = Rijksregisternummer::from_machine(text).unwrap_err();
-        assert_eq!(error, RrnError::InvalidChecksum);
-        assert!(!error.to_string().contains(text));
+    fn errors_never_carry_the_whole_number() {
+        // RrnError is Copy and holds a count, a month, or the year, month and day of a date that does
+        // not exist. It never holds the sequence or the check digits, so no error carries a number.
+        let wrong_check = "REDACTED-RRN";
+        let checksum = Rijksregisternummer::from_machine(wrong_check).unwrap_err();
+        assert_eq!(checksum, RrnError::InvalidChecksum);
+
+        let impossible_date = "04023000102";
+        let date = Rijksregisternummer::from_machine(impossible_date).unwrap_err();
+        assert_eq!(
+            date,
+            RrnError::InvalidDate {
+                year: 2004,
+                month: 2,
+                day: 30
+            }
+        );
+        for error in [checksum, date] {
+            let shown = format!("{error} {error:?}");
+            assert!(!shown.contains(wrong_check), "{shown}");
+            assert!(!shown.contains(impossible_date), "{shown}");
+        }
     }
 }
