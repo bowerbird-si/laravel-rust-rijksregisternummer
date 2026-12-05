@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "id": "inspect-*", "fn": "inspect", "each": "valid" },
+    { "id": "inspect-*", "fn": "inspect", "each": "invalid" },
+    { "id": "inspect-impossible-month-throws", "fn": "inspect", "each": "throws" },
+    { "id": "inspect-human-format", "fn": "inspect", "input": { "value": { "$gen": "a_human" } } },
+    { "id": "inspect-spaces", "fn": "inspect", "input": { "value": { "$gen": "a_spaces" } } }
+  ]
+}
