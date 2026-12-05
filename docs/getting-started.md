@@ -1,12 +1,254 @@
 # Getting started
 
-This page shows how to add laravel-rust-rijksregisternummer to a project and where to go from there.
+This page installs laravel-rust-rijksregisternummer, then reads, creates and validates Belgian national register numbers.
 
-Add the crate:
+Every number on this page is synthetic, made from an invented birthday and sequence number.
+
+## Install
+
+The crate is not on crates.io yet. Add it from GitHub:
 
 ```toml
 [dependencies]
 laravel-rust-rijksregisternummer = { git = "https://github.com/bowerbird-si/laravel-rust-rijksregisternummer" }
 ```
 
-Then follow the quick start in the [README](https://github.com/bowerbird-si/laravel-rust-rijksregisternummer#quick-start).
+| Feature | Default | What it adds |
+| --- | --- | --- |
+| `laravel` | on | `RijksregisternummerRule`, a validation rule for Laravel for Rust |
+| `serde` | on | `Serialize` and `Deserialize` for `Rijksregisternummer` |
+
+Outside a Laravel for Rust app, add `default-features = false`. Everything on this page except the
+validation rule and serde still works.
+
+## Read a number
+
+`Rijksregisternummer::parse` removes dots, dashes and spaces, then validates what is left. It is also
+the `FromStr` implementation, so `"…".parse()` works too.
+
+```rust
+use laravel_rust_rijksregisternummer::{Gender, Kind, Rijksregisternummer, RrnError};
+
+fn main() -> Result<(), RrnError> {
+    let number = Rijksregisternummer::parse("83.09.17-997.08")?;
+
+    assert_eq!(number.machine_format(), "83091799708");
+    assert_eq!(number.human_format(), "83.09.17-997.08");
+    assert_eq!(number.birthday().map(|date| date.to_string()), Some("1983-09-17".to_owned()));
+    assert_eq!(number.birth_year(), Some(1983));
+    assert_eq!(number.birth_month(), Some(9));
+    assert_eq!(number.birth_day_of_month(), Some(17));
+    assert_eq!(number.sequence_number(), 997);
+    assert_eq!(number.check_digits(), 8);
+    assert_eq!(number.gender(), Gender::Male);
+    assert_eq!(number.gender().as_str(), "M");
+    assert_eq!(number.kind(), Kind::Rijksregisternummer);
+    assert_eq!(number.kind().as_i64(), 1);
+    assert!(number.is_rijksregisternummer());
+    assert!(number.is_known_birthday());
+
+    Ok(())
+}
+```
+
+`birthday()` returns a `SimpleDate` (with `year()`, `month()`, `day()` and `Display` as `YYYY-MM-DD`), or
+`None` when the month is unknown. `birth_year()`, `birth_month()` and `birth_day_of_month()` return `None`
+for the parts that are unknown. `gender()` is `Gender::Male`, `Gender::Female` or `Gender::Unknown`;
+`as_str()` gives PHP's `"M"`, `"F"` or `""`. A bisnummer with unknown gender has no gender:
+
+```rust
+use laravel_rust_rijksregisternummer::{Gender, Kind, Rijksregisternummer, RrnError};
+
+fn main() -> Result<(), RrnError> {
+    let bis = Rijksregisternummer::parse("83.29.17-998.50")?;
+    assert_eq!(bis.kind(), Kind::BisUnknownGender);
+    assert!(bis.is_bis());
+    assert_eq!(bis.gender(), Gender::Unknown);
+    assert_eq!(bis.birth_month(), Some(9));
+
+    let born_2004 = Rijksregisternummer::from_machine("04063099803")?;
+    assert_eq!(born_2004.birth_year(), Some(2004));
+    assert_eq!(born_2004.gender().as_str(), "F");
+
+    Ok(())
+}
+```
+
+### Other input
+
+| Call | Accepts |
+| --- | --- |
+| `Rijksregisternummer::parse(input)` | 11 digits with any dots, dashes and spaces (PHP's default pattern) |
+| `Rijksregisternummer::parse_with(input, CleanMode::NonDigits)` | 11 digits with any other ASCII characters around them (PHP's `/\D/`) |
+| `Rijksregisternummer::from_machine(digits)` | Exactly 11 ASCII digits, nothing removed |
+| `is_valid(digits)` | Exactly 11 ASCII digits; returns a `bool` |
+
+`clean(input, mode)` removes what a `CleanMode` removes and returns the rest, and `format(input)` writes
+11 digits as `yy.mm.dd-nnn.cc` without validating them (any other input comes back unchanged).
+
+### Errors
+
+Reading returns an `RrnError`, checked in this order:
+
+1. `InvalidLength { actual }`: not 11 digits after cleaning (for `from_machine`, not 11 bytes).
+2. `InvalidCharacters`: a character the cleaning mode keeps that is not a digit.
+3. `InvalidChecksum`: the check digits match neither the 1900 nor the 2000 base.
+4. `InvalidMonth { month }`: the encoded month is outside the four kinds (13–19, 33–39, 53–59, 73–99).
+5. `InvalidDate { .. }`: the month is known and the day is not a day of that month.
+6. `SequenceOutOfRange { actual }`: the sequence number is 0 or 999.
+
+```rust
+use laravel_rust_rijksregisternummer::{Rijksregisternummer, RrnError, is_valid};
+
+fn main() {
+    assert!(is_valid("83091799708"));
+    assert!(!is_valid("83091799709"));
+    assert_eq!(
+        Rijksregisternummer::parse("83.09.17-997.09").unwrap_err(),
+        RrnError::InvalidChecksum,
+    );
+}
+```
+
+No error message contains the number.
+
+## Create a number
+
+`Rijksregisternummer::create` takes a `Birthday`, a sequence number from 1 to 998 and a `Kind`, and
+computes the check digits. `compute_check_digits` takes the same arguments and returns only the check
+digits.
+
+```rust
+use laravel_rust_rijksregisternummer::{Birthday, Kind, Rijksregisternummer, RrnError, compute_check_digits};
+
+fn main() -> Result<(), RrnError> {
+    let birthday = Birthday::new(2004, 6, 30)?;
+    let number = Rijksregisternummer::create(birthday, 998, Kind::Rijksregisternummer)?;
+    assert_eq!(number.human_format(), "04.06.30-998.03");
+    assert_eq!(compute_check_digits(birthday, 998, Kind::Rijksregisternummer)?, 3);
+
+    let bis = Rijksregisternummer::create(Birthday::new(1983, 9, 17)?, 998, Kind::BisUnknownGender)?;
+    assert_eq!(bis.human_format(), "83.29.17-998.50");
+
+    Ok(())
+}
+```
+
+`Birthday::new(year, month, day)` takes the year, month and day that PHP's `create()` takes as a
+`YYYY-MM-DD` string. A month of 0 means the month is unknown, and the two day digits are then free (0 to
+99); a year of 0 with a month of 0 means the year is unknown too. You can also build the variants
+directly: `Birthday::Date(SimpleDate::from_iso("1983-09-17")?)`, `Birthday::MonthUnknown { year, day }`
+and `Birthday::YearUnknown { day }`.
+
+Where PHP's `create()` returns a number that its own `isValid()` rejects, the port returns an error:
+
+| Input | Error |
+| --- | --- |
+| A date that does not exist, such as 2001-02-29 | `RrnError::InvalidDate` |
+| A sequence number of 0, or above 998 | `RrnError::SequenceOutOfRange` |
+| A year outside 1900–2099 | `RrnError::YearOutOfRange` |
+
+```rust
+use laravel_rust_rijksregisternummer::{Birthday, Kind, Rijksregisternummer, RrnError};
+
+fn main() -> Result<(), RrnError> {
+    assert!(matches!(Birthday::new(2001, 2, 29), Err(RrnError::InvalidDate { .. })));
+    assert!(matches!(Birthday::new(1899, 12, 31), Err(RrnError::YearOutOfRange { .. })));
+    assert_eq!(
+        Rijksregisternummer::create(Birthday::new(1983, 9, 17)?, 999, Kind::Rijksregisternummer).unwrap_err(),
+        RrnError::SequenceOutOfRange { actual: 999 },
+    );
+
+    Ok(())
+}
+```
+
+## Validate request input
+
+With the `laravel` feature, `RijksregisternummerRule` validates a field. It cleans the value like
+`Rijksregisternummer::parse`, so `83.09.17-997.08`, `83091799708` and the number with spaces around it all
+pass.
+
+```rust
+use laravel::validation::Validate;
+use laravel_rust_rijksregisternummer::RijksregisternummerRule;
+use serde::Serialize;
+
+#[derive(Serialize, Validate)]
+struct Person {
+    #[validate(required, RijksregisternummerRule::new())]
+    national_register_number: String,
+}
+```
+
+With a rule set built by hand:
+
+```rust
+use laravel::validation::{Rule, Rules};
+use laravel_rust_rijksregisternummer::RijksregisternummerRule;
+
+fn person_rules() -> Rules {
+    Rules::new().field(
+        "national_register_number",
+        [Rule::required(), Rule::custom(RijksregisternummerRule::new())],
+    )
+}
+```
+
+What passes and what fails:
+
+| Value | Without `required` | With `required` |
+| --- | --- | --- |
+| Field missing | passes | fails |
+| `""` or only whitespace | passes | fails |
+| `null` | fails, unless the field is nullable | fails |
+| A valid number, cleaned or not | passes | passes |
+| Any other string, a JSON number, an array or an object | fails | fails |
+
+A JSON number fails because the rule checks strings. Send register numbers as strings: a JSON number also
+loses a leading zero. A field is nullable when the derive field is an `Option<String>`, or with
+`Rules::nullable("national_register_number")`.
+
+The error message is "The national_register_number field must be a valid national register number.": it
+names the field, never the number. `RijksregisternummerRule::new().check(value)` checks a string
+directly, without a validator.
+
+## Keep the number out of logs
+
+A register number is personal data. The type is built so that you have to ask for the number:
+
+| Call | Prints |
+| --- | --- |
+| `number.to_string()`, `{number}` (`Display`) | `xx.xx.xx-xxx.xx` |
+| `{number:?}` (`Debug`) | `Rijksregisternummer("xx.xx.xx-xxx.xx")` |
+| `number.human_format()` | the number, `yy.mm.dd-nnn.cc` |
+| `number.machine_format()` | the number, 11 digits |
+| serde `Serialize` | the number, `yy.mm.dd-nnn.cc` |
+
+```rust
+use laravel_rust_rijksregisternummer::{Rijksregisternummer, RrnError};
+
+fn main() -> Result<(), RrnError> {
+    let number = Rijksregisternummer::from_machine("83091799708")?;
+    assert_eq!(number.to_string(), "xx.xx.xx-xxx.xx");
+    assert_eq!(format!("{number:?}"), "Rijksregisternummer(\"xx.xx.xx-xxx.xx\")");
+    assert_eq!(number.human_format(), "83.09.17-997.08");
+
+    Ok(())
+}
+```
+
+So `tracing::info!(?person)` or a panic message with a struct that holds a `Rijksregisternummer` doesn't
+write the number. A `String` holding it is not protected: parse input into the type as early as you can.
+
+Serde serializes the human form on purpose, because serializing is how you store or send the number.
+Deserializing accepts any form `parse` accepts. Be deliberate about where serialized values go: a JSON
+response, a queued job's payload or a cache entry holds the number.
+
+When a form fails validation and old input is flashed back to the session, leave the register number
+field out, as Laravel's `dontFlash` does for passwords.
+
+## Next
+
+[Migrating from PHP](migrating-from-php.md) maps each PHP call to its Rust equivalent and lists the
+differences.
