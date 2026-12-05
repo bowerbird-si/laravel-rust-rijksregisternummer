@@ -133,11 +133,11 @@ impl FromStr for SimpleDate {
 /// use laravel_rust_rijksregisternummer::{Birthday, Kind, Rijksregisternummer};
 ///
 /// let number = Rijksregisternummer::create(
-///     Birthday::MonthUnknown { year: 1985, day: 0 },
-///     421,
+///     Birthday::MonthUnknown { year: 1901, day: 0 },
+///     998,
 ///     Kind::Rijksregisternummer,
 /// )?;
-/// assert_eq!(number.birth_year(), Some(1985));
+/// assert_eq!(number.birth_year(), Some(1901));
 /// assert_eq!(number.birthday(), None);
 /// # Ok::<(), laravel_rust_rijksregisternummer::RrnError>(())
 /// ```
