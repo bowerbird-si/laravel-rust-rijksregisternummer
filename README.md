@@ -120,11 +120,13 @@ and the port's.
   also matches before one final newline, so `isValid()` accepts `"…\n"`, `format()` drops the newline and
   `machineFormat()` keeps it. The port wants exactly 11 ASCII digits everywhere.
 - **`create()` and `computeCheckDigits()` reject bad input** (`rrn.helper.create.invalid_input`,
-  `rrn.object.create.invalid_input`). PHP returns a string instead of an error: for a date that does not
-  exist, a sequence number of 0, 999, 1000 or below 0, a year outside 1900–2099 (read as 1999 or 2000),
-  or a birthday that is not a date. Its own `isValid()` then rejects the strings for an invalid date or
-  sequence. The port returns `RrnError::InvalidDate`, `SequenceOutOfRange` or `YearOutOfRange`, and the
-  type is the `Kind` enum, so there is no unknown type to throw for.
+  `rrn.object.create.invalid_input`). PHP's helper returns a string instead of an error: for a date that
+  does not exist, a sequence number of 0, 999, 1000 or below 0, a year outside 1900–2099 (read as 1999
+  or 2000), or a birthday that is not a date. Its own `isValid()` then rejects the strings for an
+  invalid date or sequence. PHP's `Rijksregisternummer::create()` throws for those, and returns a valid
+  object for a year outside the range. The port returns `RrnError::InvalidDate`, `SequenceOutOfRange` or
+  `YearOutOfRange` for all of them, and the type is the `Kind` enum, so there is no unknown type to
+  throw for.
 - **`Display` does not print the number** (`rrn.object.to_string`). PHP's `__toString()` returns the
   number. Rust's `Display`, which `to_string()`, `{}` and loggers use, prints `xx.xx.xx-xxx.xx`, because a
   register number is personal data. `human_format()` returns the number, and serde writes it.

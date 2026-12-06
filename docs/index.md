@@ -30,9 +30,9 @@ check strings, `create()` to make a new number, and a `RijksregisternummerRule` 
 validation. The core works without Laravel for Rust.
 
 **A register number is personal data.** `Display` and `Debug` print `xx.xx.xx-xxx.xx`, never the
-number, so loggers, error messages and `{:?}` don't leak it. You get the number only when you ask for
-it with `human_format()`, `machine_format()` or serde. Every number in this guide is synthetic, made
-from an invented birthday and sequence number.
+number, so loggers and `{:?}` don't write it, and no error holds the whole number. You get the number
+only when you ask for it with `human_format()`, `machine_format()` or serde. Every number in this guide
+is synthetic, made from an invented birthday and sequence number.
 
 | If you want to… | Read |
 | --- | --- |

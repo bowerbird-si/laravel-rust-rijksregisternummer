@@ -82,8 +82,12 @@ passes. Its message is "The *field* field must be a valid national register numb
 
 A register number is personal data. PHP's `__toString()` returns the number; the port's `Display` and
 `Debug` print `xx.xx.xx-xxx.xx` and `Rijksregisternummer("xx.xx.xx-xxx.xx")`, so a log line or `{:?}`
-never holds it. Where PHP code relied on string conversion, call `human_format()`. Serde serializes the
-human form on purpose and deserializes any form `parse` accepts. The validation rule's message names the
+never holds it. No error holds the whole number either: `InvalidDate` carries the date it was given,
+`InvalidMonth` the encoded month and `SequenceOutOfRange` the sequence number. Where PHP code relied on
+string conversion, call `human_format()`. Serde serializes the human form on purpose and deserializes
+any form `parse` accepts; a value that is not a string fails with a fixed message, because the
+deserializer's own error would quote it. Hashing does not hide a number: the hasher receives every digit,
+and an unkeyed 64-bit hash is reversed by trying every number. The validation rule's message names the
 field, never the number; when old input is flashed back to a form, leave the field out.
 
 ## Differences
@@ -101,11 +105,13 @@ port's.
 - **No trailing newline.** PHP's `$` matches before one final newline, so `isValid()` accepts
   `"…\n"`, `format()` drops the newline and `machineFormat()` keeps it. The port wants exactly 11 ASCII
   digits everywhere; trim the input first if it can carry a newline.
-- **`create()` and `computeCheckDigits()` reject bad input.** PHP returns a string instead of an error:
-  for a date that does not exist, a sequence number of 0, 999, 1000 or below 0, a year outside 1900–2099
-  (read as 1999 or 2000), or a birthday that is not a date. Its own `isValid()` then rejects the strings
-  for an invalid date or sequence. The port returns `RrnError::InvalidDate`, `SequenceOutOfRange` or
-  `YearOutOfRange`, and the type is the `Kind` enum, so there is no unknown type to throw for.
+- **`create()` and `computeCheckDigits()` reject bad input.** PHP's helper returns a string instead of an
+  error: for a date that does not exist, a sequence number of 0, 999, 1000 or below 0, a year outside
+  1900–2099 (read as 1999 or 2000), or a birthday that is not a date. Its own `isValid()` then rejects
+  the strings for an invalid date or sequence. PHP's `Rijksregisternummer::create()` throws for those,
+  and returns a valid object for a year outside the range. The port returns `RrnError::InvalidDate`,
+  `SequenceOutOfRange` or `YearOutOfRange` for all of them, and the type is the `Kind` enum, so there
+  is no unknown type to throw for.
 - **`Display` does not print the number.** PHP's `__toString()` returns the number. Rust's `Display`,
   which `to_string()`, `{}` and loggers use, prints `xx.xx.xx-xxx.xx` (see [Privacy](#privacy)).
   `human_format()` returns the number, and serde writes it.

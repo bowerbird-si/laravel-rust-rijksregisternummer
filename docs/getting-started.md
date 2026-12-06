@@ -79,7 +79,7 @@ fn main() -> Result<(), RrnError> {
 | Call | Accepts |
 | --- | --- |
 | `Rijksregisternummer::parse(input)` | 11 digits with any dots, dashes and spaces (PHP's default pattern) |
-| `Rijksregisternummer::parse_with(input, CleanMode::NonDigits)` | 11 digits with any other ASCII characters around them (PHP's `/\D/`) |
+| `Rijksregisternummer::parse_with(input, CleanMode::NonDigits)` | 11 digits with any other bytes around them: `NonDigits` removes every byte that is not an ASCII digit (PHP's `/\D/`) |
 | `Rijksregisternummer::from_machine(digits)` | Exactly 11 ASCII digits, nothing removed |
 | `is_valid(digits)` | Exactly 11 ASCII digits; returns a `bool` |
 
@@ -110,7 +110,7 @@ fn main() {
 }
 ```
 
-No error message contains the number.
+No error message contains the whole number. `InvalidDate` carries the date it was given, `InvalidMonth` the encoded month and `SequenceOutOfRange` the sequence number.
 
 ## Create a number
 
@@ -140,13 +140,15 @@ fn main() -> Result<(), RrnError> {
 directly: `Birthday::Date(SimpleDate::from_iso("1983-09-17")?)`, `Birthday::MonthUnknown { year, day }`
 and `Birthday::YearUnknown { day }`.
 
-Where PHP's `create()` returns a number that its own `isValid()` rejects, the port returns an error:
+PHP's helper `create()` returns a string for every birthday and sequence. The port returns an error where that string is not a valid number, and where it is valid but reads with another century:
 
 | Input | Error |
 | --- | --- |
 | A date that does not exist, such as 2001-02-29 | `RrnError::InvalidDate` |
 | A sequence number of 0, or above 998 | `RrnError::SequenceOutOfRange` |
 | A year outside 1900–2099 | `RrnError::YearOutOfRange` |
+
+PHP's object `create()` throws for the first kind and returns a valid object for the second, which then reads as 1999 or 2000.
 
 ```rust
 use laravel_rust_rijksregisternummer::{Birthday, Kind, Rijksregisternummer, RrnError};
@@ -241,9 +243,14 @@ fn main() -> Result<(), RrnError> {
 So `tracing::info!(?person)` or a panic message with a struct that holds a `Rijksregisternummer` doesn't
 write the number. A `String` holding it is not protected: parse input into the type as early as you can.
 
+`Hash` and `Ord` work on the digits, so a number can be a key in a `HashMap` or a member of a `BTreeSet`.
+Hashing does not hide it: the hasher receives every digit, and an unkeyed 64-bit hash is reversed by
+trying every number.
+
 Serde serializes the human form on purpose, because serializing is how you store or send the number.
-Deserializing accepts any form `parse` accepts. Be deliberate about where serialized values go: a JSON
-response, a queued job's payload or a cache entry holds the number.
+Deserializing accepts any form `parse` accepts, and a value that is not a string fails with a fixed
+message, because the deserializer's own error would quote it. Be deliberate about where serialized
+values go: a JSON response, a queued job's payload or a cache entry holds the number.
 
 When a form fails validation and old input is flashed back to the session, leave the register number
 field out, as Laravel's `dontFlash` does for passwords.
