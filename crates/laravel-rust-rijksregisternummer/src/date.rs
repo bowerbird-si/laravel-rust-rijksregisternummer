@@ -139,6 +139,13 @@ impl FromStr for SimpleDate {
 /// )?;
 /// assert_eq!(number.birth_year(), Some(1901));
 /// assert_eq!(number.birthday(), None);
+/// // The year digits of 1900 and of 2000 are both `00`, so a number made with either does not say which.
+/// let either_century = Rijksregisternummer::create(
+///     Birthday::MonthUnknown { year: 2000, day: 0 },
+///     998,
+///     Kind::Rijksregisternummer,
+/// )?;
+/// assert_eq!(either_century.birth_year(), None);
 /// # Ok::<(), laravel_rust_rijksregisternummer::RrnError>(())
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -147,6 +154,9 @@ pub enum Birthday {
     /// A complete calendar date.
     Date(SimpleDate),
     /// The year is known and the month is not; `day` is any value from 0 to 99 (PHP's `1940-00-00`).
+    ///
+    /// A number made with year 1900 or 2000 has `00` as its year digits, so it does not say which of the
+    /// two it was: [`crate::Rijksregisternummer::birth_year`] returns `None` for it.
     MonthUnknown {
         /// The year of birth, 1900–2099.
         year: u16,

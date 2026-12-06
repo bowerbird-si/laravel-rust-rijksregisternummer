@@ -105,8 +105,10 @@ pub enum RrnError {
 
 /// The kind of national register number, named after PHP's `TYPE_*` constants.
 ///
-/// The Belgian format fixes these four kinds, so no other will ever be added.
+/// The Belgian format fixes these four kinds, so no other will ever be added. Like every public enum
+/// here, it is still non-exhaustive: a `match` on it needs a `_` arm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum Kind {
     /// A rijksregisternummer (PHP's `TYPE_RIJKSREGISTERNUMMER`, 1): the encoded month is 0–12.
     Rijksregisternummer,
@@ -166,7 +168,10 @@ impl Kind {
 }
 
 /// The gender a number encodes (PHP's `RijksregisternummerHelper::getGender()`).
+///
+/// Non-exhaustive, like every public enum here: a `match` on it needs a `_` arm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum Gender {
     /// An odd sequence number: `"M"` in PHP.
     Male,
@@ -203,7 +208,8 @@ pub enum CleanMode {
     /// Removes `.`, `-` and space: PHP's default pattern `/[\.\-\ ]/`.
     #[default]
     Separators,
-    /// Removes every byte that is not an ASCII digit: PHP's `/\D/`.
+    /// Removes every byte that is not an ASCII digit: PHP's `/\D/`. That includes every byte of a
+    /// character in another script, a digit in another script included.
     NonDigits,
 }
 
@@ -220,6 +226,13 @@ impl CleanMode {
 ///
 /// The PHP package has a `Rijksregisternummer` object and a static helper. This type is both: its methods
 /// carry the names of PHP's getters, and the helper's functions are [`is_valid`], [`clean`] and [`format()`].
+///
+/// # Hashing and ordering
+///
+/// The derived `Hash` and `Ord` work on the digits, as on any value. They let a number be a key in a
+/// `HashMap` or a member of a `BTreeSet`; they do not hide it. A [`Hasher`](std::hash::Hasher) that
+/// hashes a number receives all its digits, and an unkeyed 64-bit hash, such as the one
+/// `std::collections::hash_map::DefaultHasher` produces, is reversed by trying every number.
 ///
 /// # Example
 ///
