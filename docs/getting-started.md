@@ -30,16 +30,16 @@ the `FromStr` implementation, so `"…".parse()` works too.
 use laravel_rust_rijksregisternummer::{Gender, Kind, Rijksregisternummer, RrnError};
 
 fn main() -> Result<(), RrnError> {
-    let number = Rijksregisternummer::parse("REDACTED-RRN")?;
+    let number = Rijksregisternummer::parse("93.09.17-003.77")?;
 
-    assert_eq!(number.machine_format(), "REDACTED-RRN");
-    assert_eq!(number.human_format(), "REDACTED-RRN");
-    assert_eq!(number.birthday().map(|date| date.to_string()), Some("1983-09-17".to_owned()));
-    assert_eq!(number.birth_year(), Some(1983));
+    assert_eq!(number.machine_format(), "93091700377");
+    assert_eq!(number.human_format(), "93.09.17-003.77");
+    assert_eq!(number.birthday().map(|date| date.to_string()), Some("2093-09-17".to_owned()));
+    assert_eq!(number.birth_year(), Some(2093));
     assert_eq!(number.birth_month(), Some(9));
     assert_eq!(number.birth_day_of_month(), Some(17));
-    assert_eq!(number.sequence_number(), 997);
-    assert_eq!(number.check_digits(), 8);
+    assert_eq!(number.sequence_number(), 3);
+    assert_eq!(number.check_digits(), 77);
     assert_eq!(number.gender(), Gender::Male);
     assert_eq!(number.gender().as_str(), "M");
     assert_eq!(number.kind(), Kind::Rijksregisternummer);
@@ -60,15 +60,15 @@ for the parts that are unknown. `gender()` is `Gender::Male`, `Gender::Female` o
 use laravel_rust_rijksregisternummer::{Gender, Kind, Rijksregisternummer, RrnError};
 
 fn main() -> Result<(), RrnError> {
-    let bis = Rijksregisternummer::parse("REDACTED-RRN")?;
+    let bis = Rijksregisternummer::parse("93.29.17-002.24")?;
     assert_eq!(bis.kind(), Kind::BisUnknownGender);
     assert!(bis.is_bis());
     assert_eq!(bis.gender(), Gender::Unknown);
     assert_eq!(bis.birth_month(), Some(9));
 
-    let born_2004 = Rijksregisternummer::from_machine("REDACTED-RRN")?;
-    assert_eq!(born_2004.birth_year(), Some(2004));
-    assert_eq!(born_2004.gender().as_str(), "F");
+    let born_2094 = Rijksregisternummer::from_machine("94063000276")?;
+    assert_eq!(born_2094.birth_year(), Some(2094));
+    assert_eq!(born_2094.gender().as_str(), "F");
 
     Ok(())
 }
@@ -101,10 +101,10 @@ Reading returns an `RrnError`, checked in this order:
 use laravel_rust_rijksregisternummer::{Rijksregisternummer, RrnError, is_valid};
 
 fn main() {
-    assert!(is_valid("REDACTED-RRN"));
-    assert!(!is_valid("REDACTED-RRN"));
+    assert!(is_valid("93091700377"));
+    assert!(!is_valid("93091700378"));
     assert_eq!(
-        Rijksregisternummer::parse("83.09.17-997.09").unwrap_err(),
+        Rijksregisternummer::parse("93.09.17-003.78").unwrap_err(),
         RrnError::InvalidChecksum,
     );
 }
@@ -122,13 +122,13 @@ digits.
 use laravel_rust_rijksregisternummer::{Birthday, Kind, Rijksregisternummer, RrnError, compute_check_digits};
 
 fn main() -> Result<(), RrnError> {
-    let birthday = Birthday::new(2004, 6, 30)?;
-    let number = Rijksregisternummer::create(birthday, 998, Kind::Rijksregisternummer)?;
-    assert_eq!(number.human_format(), "REDACTED-RRN");
-    assert_eq!(compute_check_digits(birthday, 998, Kind::Rijksregisternummer)?, 3);
+    let birthday = Birthday::new(2094, 6, 30)?;
+    let number = Rijksregisternummer::create(birthday, 2, Kind::Rijksregisternummer)?;
+    assert_eq!(number.human_format(), "94.06.30-002.76");
+    assert_eq!(compute_check_digits(birthday, 2, Kind::Rijksregisternummer)?, 76);
 
-    let bis = Rijksregisternummer::create(Birthday::new(1983, 9, 17)?, 998, Kind::BisUnknownGender)?;
-    assert_eq!(bis.human_format(), "REDACTED-RRN");
+    let bis = Rijksregisternummer::create(Birthday::new(2093, 9, 17)?, 2, Kind::BisUnknownGender)?;
+    assert_eq!(bis.human_format(), "93.29.17-002.24");
 
     Ok(())
 }
@@ -137,7 +137,7 @@ fn main() -> Result<(), RrnError> {
 `Birthday::new(year, month, day)` takes the year, month and day that PHP's `create()` takes as a
 `YYYY-MM-DD` string. A month of 0 means the month is unknown, and the two day digits are then free (0 to
 99); a year of 0 with a month of 0 means the year is unknown too. You can also build the variants
-directly: `Birthday::Date(SimpleDate::from_iso("1983-09-17")?)`, `Birthday::MonthUnknown { year, day }`
+directly: `Birthday::Date(SimpleDate::from_iso("2093-09-17")?)`, `Birthday::MonthUnknown { year, day }`
 and `Birthday::YearUnknown { day }`.
 
 PHP's helper `create()` returns a string for every birthday and sequence. The port returns an error where that string is not a valid number, and where it is valid but reads with another century:
@@ -157,7 +157,7 @@ fn main() -> Result<(), RrnError> {
     assert!(matches!(Birthday::new(2001, 2, 29), Err(RrnError::InvalidDate { .. })));
     assert!(matches!(Birthday::new(1899, 12, 31), Err(RrnError::YearOutOfRange { .. })));
     assert_eq!(
-        Rijksregisternummer::create(Birthday::new(1983, 9, 17)?, 999, Kind::Rijksregisternummer).unwrap_err(),
+        Rijksregisternummer::create(Birthday::new(2093, 9, 17)?, 999, Kind::Rijksregisternummer).unwrap_err(),
         RrnError::SequenceOutOfRange { actual: 999 },
     );
 
@@ -168,7 +168,7 @@ fn main() -> Result<(), RrnError> {
 ## Validate request input
 
 With the `laravel` feature, `RijksregisternummerRule` validates a field. It cleans the value like
-`Rijksregisternummer::parse`, so `REDACTED-RRN`, `REDACTED-RRN` and the number with spaces around it all
+`Rijksregisternummer::parse`, so `93.09.17-003.77`, `93091700377` and the number with spaces around it all
 pass.
 
 ```rust
@@ -231,10 +231,10 @@ A register number is personal data. The type is built so that you have to ask fo
 use laravel_rust_rijksregisternummer::{Rijksregisternummer, RrnError};
 
 fn main() -> Result<(), RrnError> {
-    let number = Rijksregisternummer::from_machine("REDACTED-RRN")?;
+    let number = Rijksregisternummer::from_machine("93091700377")?;
     assert_eq!(number.to_string(), "xx.xx.xx-xxx.xx");
     assert_eq!(format!("{number:?}"), "Rijksregisternummer(\"xx.xx.xx-xxx.xx\")");
-    assert_eq!(number.human_format(), "REDACTED-RRN");
+    assert_eq!(number.human_format(), "93.09.17-003.77");
 
     Ok(())
 }

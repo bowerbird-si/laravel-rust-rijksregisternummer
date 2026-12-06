@@ -1,7 +1,7 @@
 {
     "generated_by": {
         "generator": "conformance/php/generate.php",
-        "php": "8.4.27",
+        "php": "8.5.12",
         "packages": {
             "setbased/exception": "2.6.0",
             "setbased/rijksregisternummer": "1.6.1"
@@ -32,21 +32,21 @@
         {
             "id": "clean-human-format",
             "input": {
-                "value": "REDACTED-RRN",
+                "value": "93.09.17-003.77",
                 "mode": "separators"
             },
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "93091700377"
             }
         },
         {
             "id": "clean-machine-format",
             "input": {
-                "value": "REDACTED-RRN",
+                "value": "93091700377",
                 "mode": "separators"
             },
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "93091700377"
             }
         },
         {
@@ -62,97 +62,97 @@
         {
             "id": "clean-spaces",
             "input": {
-                "value": "REDACTED-RRN",
+                "value": "93 09 17 003 77",
                 "mode": "separators"
             },
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "93091700377"
             }
         },
         {
             "id": "clean-dots-space-dash",
             "input": {
-                "value": "REDACTED-RRN",
+                "value": "93.09.17 - 003.77",
                 "mode": "separators"
             },
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "93091700377"
             }
         },
         {
             "id": "clean-slash-kept",
             "input": {
-                "value": "REDACTED-RRN",
+                "value": "9309/1700377",
                 "mode": "separators"
             },
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "9309/1700377"
             }
         },
         {
             "id": "clean-tab-kept",
             "input": {
-                "value": "REDACTED-RRN",
+                "value": "93091700377\t",
                 "mode": "separators"
             },
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "93091700377\t"
             }
         },
         {
             "id": "clean-letters-kept",
             "input": {
-                "value": "REDACTED-RRN",
+                "value": "abc93091700377",
                 "mode": "separators"
             },
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "abc93091700377"
             }
         },
         {
             "id": "clean-arabic-indic-kept",
             "input": {
-                "value": "REDACTED-RRN",
+                "value": "٩٣٠٩١٧٠٠٣٧٧",
                 "mode": "separators"
             },
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "٩٣٠٩١٧٠٠٣٧٧"
             }
         },
         {
             "id": "clean-non-digits-mode",
             "input": {
-                "value": "REDACTED-RRN",
+                "value": "930\n9170\b03é77",
                 "mode": "non_digits"
             },
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "93091700377"
             }
         },
         {
             "id": "clean-non-digits-mode-slash",
             "input": {
-                "value": "REDACTED-RRN",
+                "value": "9309/1700377",
                 "mode": "non_digits"
             },
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "93091700377"
             }
         },
         {
             "id": "clean-non-digits-mode-letters",
             "input": {
-                "value": "REDACTED-RRN",
+                "value": "abc93091700377",
                 "mode": "non_digits"
             },
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "93091700377"
             }
         },
         {
             "id": "clean-non-digits-mode-arabic-indic",
             "input": {
-                "value": "REDACTED-RRN",
+                "value": "٩٣٠٩١٧٠٠٣٧٧",
                 "mode": "non_digits"
             },
             "out": {
@@ -172,17 +172,17 @@
         {
             "id": "clean-custom-pattern",
             "input": {
-                "value": "REDACTED-RRN",
+                "value": "93 09 17 003 77",
                 "mode": "pattern:/[.\\-]/"
             },
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "93 09 17 003 77"
             }
         },
         {
             "id": "clean-malformed-pattern",
             "input": {
-                "value": "REDACTED-RRN",
+                "value": "93091700377",
                 "mode": "pattern:/["
             },
             "out": {

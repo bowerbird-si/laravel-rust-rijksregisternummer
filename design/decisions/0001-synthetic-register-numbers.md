@@ -2,6 +2,9 @@
 
 Date: 2026-12-05
 
+Superseded on 2026-12-06 by [decision 2](0002-not-yet-born-dates.md): sequences 997 and 998 are assigned,
+so a valid number may only use a birth date that has not happened yet.
+
 ## Context
 
 A national register number identifies a person. The fixtures, tests and documentation of this port need

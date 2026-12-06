@@ -1,7 +1,7 @@
 {
     "generated_by": {
         "generator": "conformance/php/generate.php",
-        "php": "8.4.27",
+        "php": "8.5.12",
         "packages": {
             "setbased/exception": "2.6.0",
             "setbased/rijksregisternummer": "1.6.1"
@@ -25,37 +25,37 @@
         },
         {
             "id": "format-machine-format",
-            "input": "REDACTED-RRN",
+            "input": "93091700377",
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "93.09.17-003.77"
             }
         },
         {
             "id": "format-leading-zero-year",
-            "input": "REDACTED-RRN",
+            "input": "96022900124",
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "96.02.29-001.24"
             }
         },
         {
             "id": "format-leading-zero-check-digits",
-            "input": "REDACTED-RRN",
+            "input": "90083000701",
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "90.08.30-007.01"
             }
         },
         {
             "id": "format-ten-digits",
-            "input": "REDACTED-RRN",
+            "input": "9309170037",
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "9309170037"
             }
         },
         {
             "id": "format-twelve-digits",
-            "input": "REDACTED-RRN",
+            "input": "930917003777",
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "930917003777"
             }
         },
         {
@@ -67,30 +67,30 @@
         },
         {
             "id": "format-human-format",
-            "input": "REDACTED-RRN",
+            "input": "93.09.17-003.77",
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "93.09.17-003.77"
             }
         },
         {
             "id": "format-trailing-newline",
-            "input": "REDACTED-RRN",
+            "input": "93091700377\n",
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "93.09.17-003.77"
             }
         },
         {
             "id": "format-trailing-crlf",
-            "input": "REDACTED-RRN",
+            "input": "93091700377\r\n",
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "93091700377\r\n"
             }
         },
         {
             "id": "format-arabic-indic",
-            "input": "REDACTED-RRN",
+            "input": "٩٣٠٩١٧٠٠٣٧٧",
             "out": {
-                "value": "REDACTED-RRN"
+                "value": "٩٣٠٩١٧٠٠٣٧٧"
             }
         }
     ]

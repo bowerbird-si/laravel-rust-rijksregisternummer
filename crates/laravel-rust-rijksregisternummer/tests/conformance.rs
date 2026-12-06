@@ -130,7 +130,7 @@ fn format_matches_php() {
             (None, None) => assert_eq!(format(""), ""),
             // PHP's `$` anchor accepts one trailing newline and drops it; the port returns the input.
             (Some(input), Some(php)) if id == "format-trailing-newline" => {
-                assert_eq!(php, "REDACTED-RRN", "case {id}");
+                assert_eq!(php, "93.09.17-003.77", "case {id}");
                 assert_eq!(format(input), input, "case {id}");
             }
             (Some(input), Some(php)) => assert_eq!(format(input), *php, "case {id}"),
@@ -164,7 +164,7 @@ fn is_valid_matches_php() {
         }
         valid += usize::from(rust);
     }
-    assert_eq!(valid, 21, "valid numbers in the validate group");
+    assert_eq!(valid, 20, "valid numbers in the validate group");
 }
 
 #[test]
@@ -215,7 +215,7 @@ fn getters_match_php_for_every_valid_number() {
             },
         }
     }
-    assert_eq!(valid, 23, "valid numbers inspected");
+    assert_eq!(valid, 22, "valid numbers inspected");
 }
 
 fn assert_impossible_month_getters(id: &str, out: &Value, error: &RrnError) {
@@ -289,7 +289,9 @@ fn create_matches_php_and_rejects_what_php_accepts() {
                     assert_eq!(out["object"]["error"], UNEXPECTED_VALUE, "case {id}");
                     let expected = match id.as_str() {
                         "create-sequence-zero" => RrnError::SequenceOutOfRange { actual: 0 },
-                        "create-sequence-999" | "create-unknown-year-sequence-999" => {
+                        "create-sequence-999"
+                        | "create-unknown-year-sequence-999"
+                        | "create-unknown-year-1900-sequence-999" => {
                             RrnError::SequenceOutOfRange { actual: 999 }
                         }
                         "create-sequence-1000" => RrnError::SequenceOutOfRange { actual: 1000 },
@@ -318,17 +320,21 @@ fn create_matches_php_and_rejects_what_php_accepts() {
                     assert_eq!(out["object"]["error"], UNEXPECTED_VALUE, "case {id}");
                     assert_eq!(error, RrnError::InvalidDateFormat, "case {id}");
                 }
-                // PHP made a valid number that reads with another century: the helper as a string, the
-                // object as a number it returns without an error.
-                "create-year-1899" | "create-year-2100" => {
+                // PHP takes the third and fourth character of the year, so it made the number of
+                // 2099-10-19: a valid number that reads with another century. The helper returns it as a
+                // string and the object without an error.
+                "create-year-2199" => {
                     assert_eq!(out["helper"]["isValid"]["value"], true, "case {id}");
                     let made = php_value(&out["helper"], &id);
                     let object = php_value(&out["object"], &id);
                     assert_eq!(object.replace(['.', '-'], ""), made, "case {id}: the object");
-                    assert!(
-                        matches!(error, RrnError::YearOutOfRange { .. }),
-                        "case {id}: {error:?}"
-                    );
+                    assert_eq!(error, RrnError::YearOutOfRange { actual: 2199 }, "case {id}");
+                }
+                // PHP made a number for a date that does not exist: isValid() rejects it, the object throws.
+                "create-year-below-1900" => {
+                    assert_eq!(out["helper"]["isValid"]["value"], false, "case {id}");
+                    assert_eq!(out["object"]["error"], UNEXPECTED_VALUE, "case {id}");
+                    assert_eq!(error, RrnError::YearOutOfRange { actual: 1899 }, "case {id}");
                 }
                 // PHP read the thirteenth month and returned a number isValid() throws on.
                 "create-invalid-month-13" => {
@@ -384,7 +390,7 @@ fn constructor_matches_php() {
                     assert_eq!(out["error"], UNEXPECTED_VALUE, "case {id}");
                     let number = Rijksregisternummer::from_machine(value.as_deref().expect("value"))
                         .expect("valid digits");
-                    assert_eq!(number.machine_format(), "REDACTED-RRN", "case {id}");
+                    assert_eq!(number.machine_format(), "93091700377", "case {id}");
                 }
                 // A malformed pattern makes PHP warn and clean to an empty string.
                 "construct-malformed-pattern" => {
@@ -411,8 +417,8 @@ fn constructor_matches_php() {
         if id == "construct-trailing-newline" {
             // PHP's `$` anchor lets the newline through: machineFormat() keeps it. The port rejects it.
             let php = out["value"].as_object().expect("PHP built the object");
-            assert_eq!(php["machineFormat"], "REDACTED-RRN", "case {id}");
-            assert_eq!(php["humanFormat"], "REDACTED-RRN", "case {id}");
+            assert_eq!(php["machineFormat"], "93091700377\n", "case {id}");
+            assert_eq!(php["humanFormat"], "93.09.17-003.77", "case {id}");
             assert_eq!(rust.unwrap_err(), RrnError::InvalidCharacters, "case {id}");
         } else {
             match (rust, out.get("value")) {
@@ -424,15 +430,42 @@ fn constructor_matches_php() {
                 }
                 (Ok(number), None) => panic!("case {id}: PHP failed with {out}, the port made {number}"),
                 (Err(error), Some(php)) => panic!("case {id}: PHP made {php}, the port failed: {error}"),
-                (Err(error), None) => match id.as_str() {
-                    "construct-impossible-month" => {
-                        assert_eq!(out["error"], FALLEN, "case {id}");
-                        assert_eq!(error, RrnError::InvalidMonth { month: 13 }, "case {id}");
+                (Err(error), None) => {
+                    if id != "construct-impossible-month" {
+                        assert_eq!(out["error"], UNEXPECTED_VALUE, "case {id}");
                     }
-                    _ => assert_eq!(out["error"], UNEXPECTED_VALUE, "case {id}"),
-                },
+                    // The port's exact error, so that a change of what it reports cannot hide behind
+                    // PHP's one exception for every failure.
+                    let expected = match id.as_str() {
+                        "construct-impossible-month" => {
+                            assert_eq!(out["error"], FALLEN, "case {id}");
+                            RrnError::InvalidMonth { month: 13 }
+                        }
+                        // null has no Rust input; the test cleans it to an empty string, as PHP does.
+                        "construct-custom-pattern-arabic-indic"
+                        | "construct-not-a-number"
+                        | "construct-null"
+                        | "construct-empty" => RrnError::InvalidLength { actual: 0 },
+                        "construct-ten-digits" => RrnError::InvalidLength { actual: 10 },
+                        "construct-twelve-digits" => RrnError::InvalidLength { actual: 12 },
+                        "construct-slash-kept"
+                        | "construct-tab-kept"
+                        | "construct-letters"
+                        | "construct-trailing-crlf"
+                        | "construct-leading-newline" => RrnError::InvalidCharacters,
+                        "construct-wrong-check" => RrnError::InvalidChecksum,
+                        "construct-invalid-date" => RrnError::InvalidDate {
+                            year: 2004,
+                            month: 2,
+                            day: 30,
+                        },
+                        "construct-sequence-zero" => RrnError::SequenceOutOfRange { actual: 0 },
+                        unexpected => panic!("case {unexpected}: give it its own assertion"),
+                    };
+                    assert_eq!(error, expected, "case {id}: the port's error");
+                }
             }
         }
     }
-    assert_eq!(built, 26, "objects built on both sides");
+    assert_eq!(built, 25, "objects built on both sides");
 }
