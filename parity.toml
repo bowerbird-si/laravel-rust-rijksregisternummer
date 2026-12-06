@@ -132,7 +132,7 @@ tests = [
   "conformance/fixtures/create.json#create-year-2199",
   "conformance/fixtures/create.json#create-birthday-garbage",
 ]
-reason = "PHP returns numbers its own isValid() rejects, reads with another century or accepts for a garbage birthday, and throws only for an unknown type; the port returns typed errors (InvalidDate, SequenceOutOfRange, YearOutOfRange) and makes the type an enum."
+reason = "PHP's helper returns a string for every birthday it can read characters from, also one that its own isValid() rejects or that reads with another century, and throws only for an unknown type; the port returns typed errors (InvalidDateFormat, InvalidDate, SequenceOutOfRange, YearOutOfRange) and makes the type an enum."
 
 [[ability]]
 id = "rrn.helper.get_birthday"
@@ -369,7 +369,7 @@ tests = [
   "conformance/fixtures/create.json#create-year-2199",
   "conformance/fixtures/create.json#create-year-below-1900",
 ]
-reason = "PHP's object create() throws an UnexpectedValueException for an invalid date, a sequence number that makes an invalid number or a birthday that is not a date, and returns a valid object for a year outside 1900-2099, which then reads as 1999 or 2000; the port returns typed errors (InvalidDate, SequenceOutOfRange, YearOutOfRange) for all of them."
+reason = "PHP's object create() gives the helper's string to its constructor: UnexpectedValueException when isValid() is false, and FallenException when isValid() throws, for an encoded month outside the four bands or an unknown type. A year outside 1900-2099 is not an error in PHP: the number gets the third and fourth character of the birthday as year digits and reads as 1900 or 2000 plus those, so 2199 reads as 2099. The port returns InvalidDate, SequenceOutOfRange or YearOutOfRange."
 
 [[ability]]
 id = "rrn.object.to_string"
