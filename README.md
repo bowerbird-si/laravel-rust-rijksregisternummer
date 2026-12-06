@@ -161,7 +161,7 @@ Rust equivalent.
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-19 tests · 183 PHP fixtures (counted by `kit readme`)
+26 tests · 183 PHP fixtures (counted by `kit readme`)
 <!-- /kit:counts -->
 
 ## Contributing
