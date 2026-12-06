@@ -1,7 +1,7 @@
 # laravel-rust-rijksregisternummer
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-rijksregisternummer/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-rijksregisternummer/actions/workflows/ci.yml) [![status: pre-release](https://img.shields.io/badge/status-pre--release-orange?style=flat)](#status-and-licence) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](docs/index.md) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%20183%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE) [![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-brightgreen?style=flat&logo=rust)](https://github.com/rust-secure-code/safety-dance/)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-rijksregisternummer/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-rijksregisternummer/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-rijksregisternummer?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-rijksregisternummer) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-rijksregisternummer?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-rijksregisternummer) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%20183%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-brightgreen?style=flat&logo=rust)](https://github.com/rust-secure-code/safety-dance/)
 <!-- /kit:badges -->
 
 Rust port of [`setbased/rijksregisternummer`](https://github.com/SetBased/php-rijksregisternummer): validate,
@@ -16,13 +16,13 @@ the validation rule needs Laravel for Rust. Behaviour is tested against fixtures
 `{:?}` never writes the number; `human_format()`, `machine_format()` and serde return it when you ask. Every
 number in this README and the guide is synthetic, made from an invented birthday and sequence number.
 
-**Status:** pre-release, not released yet.
+**Status:** alpha. The first release is 0.1.0.
 
 ## Quick start
 
 ```toml
 [dependencies]
-laravel-rust-rijksregisternummer = { git = "https://github.com/bowerbird-si/laravel-rust-rijksregisternummer" }
+laravel-rust-rijksregisternummer = "0.1"
 ```
 
 ```rust
@@ -133,7 +133,7 @@ and the port's.
 
 ## Installation and configuration
 
-The crate is not on crates.io yet; add it from GitHub as in the quick start.
+Add the crate as in the quick start. Features:
 
 | Feature | Default | What it adds |
 | --- | --- | --- |
@@ -145,7 +145,7 @@ Without Laravel for Rust, turn the default features off; the core (`Rijksregiste
 
 ```toml
 [dependencies]
-laravel-rust-rijksregisternummer = { git = "https://github.com/bowerbird-si/laravel-rust-rijksregisternummer", default-features = false }
+laravel-rust-rijksregisternummer = { version = "0.1", default-features = false }
 ```
 
 There is nothing to configure.
@@ -180,6 +180,6 @@ licensed. Its licence notice is in [NOTICE](NOTICE).
 
 ## Status and licence
 
-Pre-release: not released yet. Maintenance status: active. MIT licensed, see [LICENSE](LICENSE).
+Maintenance status: active. MIT licensed, see [LICENSE](LICENSE).
 
 Community package, not affiliated with Laravel.
