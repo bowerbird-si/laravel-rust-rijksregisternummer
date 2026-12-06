@@ -318,9 +318,13 @@ fn create_matches_php_and_rejects_what_php_accepts() {
                     assert_eq!(out["object"]["error"], UNEXPECTED_VALUE, "case {id}");
                     assert_eq!(error, RrnError::InvalidDateFormat, "case {id}");
                 }
-                // PHP made a valid number that reads with another century.
+                // PHP made a valid number that reads with another century: the helper as a string, the
+                // object as a number it returns without an error.
                 "create-year-1899" | "create-year-2100" => {
                     assert_eq!(out["helper"]["isValid"]["value"], true, "case {id}");
+                    let made = php_value(&out["helper"], &id);
+                    let object = php_value(&out["object"], &id);
+                    assert_eq!(object.replace(['.', '-'], ""), made, "case {id}: the object");
                     assert!(
                         matches!(error, RrnError::YearOutOfRange { .. }),
                         "case {id}: {error:?}"

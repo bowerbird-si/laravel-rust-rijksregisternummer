@@ -368,7 +368,7 @@ tests = [
   "conformance/fixtures/create.json#create-invalid-date-feb-29",
   "conformance/fixtures/create.json#create-year-2100",
 ]
-reason = "PHP's object create() returns numbers its constructor then rejects; the port returns the same typed errors as the helper."
+reason = "PHP's object create() throws an UnexpectedValueException for an invalid date, a sequence number that makes an invalid number or a birthday that is not a date, and returns a valid object for a year outside 1900-2099, which then reads as 1999 or 2000; the port returns typed errors (InvalidDate, SequenceOutOfRange, YearOutOfRange) for all of them."
 
 [[ability]]
 id = "rrn.object.to_string"
