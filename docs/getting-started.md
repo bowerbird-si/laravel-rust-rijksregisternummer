@@ -140,7 +140,7 @@ fn main() -> Result<(), RrnError> {
 directly: `Birthday::Date(SimpleDate::from_iso("2093-09-17")?)`, `Birthday::MonthUnknown { year, day }`
 and `Birthday::YearUnknown { day }`.
 
-PHP's helper `create()` returns a string for every birthday and sequence. The port returns an error where that string is not a valid number, and where it is valid but reads with another century:
+PHP's helper `create()` returns a string for every birthday it can read characters from. The port returns an error where that string is not a valid number, and where the year is outside 1900–2099:
 
 | Input | Error |
 | --- | --- |
@@ -148,7 +148,7 @@ PHP's helper `create()` returns a string for every birthday and sequence. The po
 | A sequence number of 0, or above 998 | `RrnError::SequenceOutOfRange` |
 | A year outside 1900–2099 | `RrnError::YearOutOfRange` |
 
-PHP's object `create()` throws for the first kind and returns a valid object for the second, which then reads as 1999 or 2000.
+PHP's object `create()` gives that string to its constructor, so it throws for the first two kinds. For a year outside the range PHP makes a number anyway: it takes the third and fourth character of the birthday as year digits, so 2199 reads as 2099.
 
 ```rust
 use laravel_rust_rijksregisternummer::{Birthday, Kind, Rijksregisternummer, RrnError};

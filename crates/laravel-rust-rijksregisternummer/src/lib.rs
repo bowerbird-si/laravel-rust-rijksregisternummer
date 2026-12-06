@@ -336,9 +336,9 @@ impl Rijksregisternummer {
 
     /// Creates a number from a birthday, a sequence number and a kind (PHP's `create()`).
     ///
-    /// PHP has two `create()` methods. The helper returns a string for every birthday and sequence, also
-    /// one that [`is_valid`] rejects or that reads with another century. The object throws for the first
-    /// and returns an object for the second. This returns an error for both.
+    /// PHP has two `create()` methods. The helper returns a string for every birthday it can read
+    /// characters from, also one that [`is_valid`] rejects or that reads with another century. The object
+    /// gives that string to its constructor, which throws. This returns an error in each of those cases.
     ///
     /// # Errors
     ///
@@ -582,8 +582,9 @@ impl serde::Serialize for Rijksregisternummer {
 
 #[cfg(feature = "serde")]
 impl<'de> serde::Deserialize<'de> for Rijksregisternummer {
-    /// Deserializes through [`Rijksregisternummer::parse`]. A value that is not a string gives a fixed
-    /// message: the deserializer's own error quotes the value, and that value may be a register number.
+    /// Deserializes through [`Rijksregisternummer::parse`]. A value that is not a string, such as a JSON
+    /// number, gives a fixed message: the deserializer's own error quotes the value, and that value may
+    /// be a register number.
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         const NOT_A_STRING: &str = "a national register number must be a string";
         let text = String::deserialize(deserializer).map_err(|_| serde::de::Error::custom(NOT_A_STRING))?;

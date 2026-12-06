@@ -9,7 +9,7 @@ A national register number has 11 digits, written `yy.mm.dd-nnn.cc`:
 | `yy` | The last two digits of the year of birth |
 | `mm` | The month of birth plus an offset that encodes the kind of number |
 | `dd` | The day of birth |
-| `nnn` | A sequence number from 1 to 998: odd for men, even for women |
+| `nnn` | A sequence number from 1 to 998: odd for men and even for women, except in a bisnummer with unknown gender |
 | `cc` | Two check digits: 97 minus the remainder of the first nine digits divided by 97 |
 
 For people born in 2000 or later, the check digits are computed with a 2 in front of the nine digits;
