@@ -166,6 +166,12 @@ Rust equivalent.
 32 tests · 185 PHP fixtures (counted by `kit readme`)
 <!-- /kit:counts -->
 
+<!-- kit:related -->
+## Related packages
+
+- [`laravel-go-rijksregisternummer`](https://github.com/bowerbird-si/laravel-go-rijksregisternummer): the Go version of this package.
+<!-- /kit:related -->
+
 ## Contributing
 
 Contributions of every size are welcome: bug reports, failing test cases, docs fixes, new features.
