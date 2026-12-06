@@ -74,11 +74,14 @@ platform.
 - `derived`: every other register-number-shaped value, with the number it derives from (`of`) and how.
 
 Two tests keep it so. `tests/synthetic_only.rs` checks every number of `synthetic.json` against the rule
-above and reproduces it from its declared inputs, and it scans the repository for a run of at least 11
-ASCII digits and for every `yy.mm.dd-nnn.cc`, failing on any literal that `synthetic.json` does not
-list, with its file and line. So an example in the README or the docs may only use a listed number. To
-add one, add an input to `spec()` or a rule to `derivations()` and regenerate; a number that breaks the
-rule fails the test.
+above and reproduces it from its declared inputs, and it scans every file Git tracks (hidden files and
+lock files included) and every new file that is neither ignored nor hidden. It fails on 11 ASCII digits in
+any grouping of a register number, valid or not, on 11 digits in another grouping or inside a longer run
+of digits that are a valid number, and on 11 or more digits in another script, when `synthetic.json` does
+not list them. It reports the file, the line and the shape, never the digits, because its output is
+public. It does not find a number written with `\x32` escapes or split over two literals or two lines.
+So an example in the README or the docs may only use a listed number. To add one, add an input to
+`spec()` or a rule to `derivations()` and regenerate; a number that breaks the rule fails the test.
 
 ## Lock file
 
