@@ -1,7 +1,7 @@
 {
     "generated_by": {
         "generator": "conformance/php/generate.php",
-        "php": "8.4.27",
+        "php": "8.5.12",
         "packages": {
             "setbased/exception": "2.6.0",
             "setbased/rijksregisternummer": "1.6.1"
@@ -25,37 +25,37 @@
         },
         {
             "id": "format-machine-format",
-            "input": "83091799708",
+            "input": "93091700377",
             "out": {
-                "value": "83.09.17-997.08"
+                "value": "93.09.17-003.77"
             }
         },
         {
             "id": "format-leading-zero-year",
-            "input": "00022999719",
+            "input": "96022900124",
             "out": {
-                "value": "00.02.29-997.19"
+                "value": "96.02.29-001.24"
             }
         },
         {
             "id": "format-leading-zero-check-digits",
-            "input": "83091499701",
+            "input": "90083000701",
             "out": {
-                "value": "83.09.14-997.01"
+                "value": "90.08.30-007.01"
             }
         },
         {
             "id": "format-ten-digits",
-            "input": "8309179970",
+            "input": "9309170037",
             "out": {
-                "value": "8309179970"
+                "value": "9309170037"
             }
         },
         {
             "id": "format-twelve-digits",
-            "input": "830917997087",
+            "input": "930917003777",
             "out": {
-                "value": "830917997087"
+                "value": "930917003777"
             }
         },
         {
@@ -67,30 +67,30 @@
         },
         {
             "id": "format-human-format",
-            "input": "83.09.17-997.08",
+            "input": "93.09.17-003.77",
             "out": {
-                "value": "83.09.17-997.08"
+                "value": "93.09.17-003.77"
             }
         },
         {
             "id": "format-trailing-newline",
-            "input": "83091799708\n",
+            "input": "93091700377\n",
             "out": {
-                "value": "83.09.17-997.08"
+                "value": "93.09.17-003.77"
             }
         },
         {
             "id": "format-trailing-crlf",
-            "input": "83091799708\r\n",
+            "input": "93091700377\r\n",
             "out": {
-                "value": "83091799708\r\n"
+                "value": "93091700377\r\n"
             }
         },
         {
             "id": "format-arabic-indic",
-            "input": "٨٣٠٩١٧٩٩٧٠٨",
+            "input": "٩٣٠٩١٧٠٠٣٧٧",
             "out": {
-                "value": "٨٣٠٩١٧٩٩٧٠٨"
+                "value": "٩٣٠٩١٧٠٠٣٧٧"
             }
         }
     ]

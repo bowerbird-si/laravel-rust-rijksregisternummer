@@ -1,7 +1,7 @@
 {
     "generated_by": {
         "generator": "conformance/php/generate.php",
-        "php": "8.4.27",
+        "php": "8.5.12",
         "packages": {
             "setbased/exception": "2.6.0",
             "setbased/rijksregisternummer": "1.6.1"
@@ -10,328 +10,317 @@
     "group": "construct",
     "cases": [
         {
-            "id": "construct-rrn-male-1983",
-            "input": "83091799708",
+            "id": "construct-rrn-main",
+            "input": "93091700377",
             "out": {
                 "value": {
-                    "machineFormat": "83091799708",
-                    "humanFormat": "83.09.17-997.08",
-                    "toString": "83.09.17-997.08"
+                    "machineFormat": "93091700377",
+                    "humanFormat": "93.09.17-003.77",
+                    "toString": "93.09.17-003.77"
                 }
             }
         },
         {
-            "id": "construct-rrn-female-1990",
-            "input": "90110299836",
+            "id": "construct-rrn-woman-november",
+            "input": "91110200413",
             "out": {
                 "value": {
-                    "machineFormat": "90110299836",
-                    "humanFormat": "90.11.02-998.36",
-                    "toString": "90.11.02-998.36"
+                    "machineFormat": "91110200413",
+                    "humanFormat": "91.11.02-004.13",
+                    "toString": "91.11.02-004.13"
                 }
             }
         },
         {
-            "id": "construct-rrn-female-1999",
-            "input": "99101999896",
+            "id": "construct-rrn-woman-october",
+            "input": "99101900254",
             "out": {
                 "value": {
-                    "machineFormat": "99101999896",
-                    "humanFormat": "99.10.19-998.96",
-                    "toString": "99.10.19-998.96"
+                    "machineFormat": "99101900254",
+                    "humanFormat": "99.10.19-002.54",
+                    "toString": "99.10.19-002.54"
                 }
             }
         },
         {
-            "id": "construct-rrn-born-2004",
-            "input": "04063099803",
+            "id": "construct-rrn-born-june",
+            "input": "94063000276",
             "out": {
                 "value": {
-                    "machineFormat": "04063099803",
-                    "humanFormat": "04.06.30-998.03",
-                    "toString": "04.06.30-998.03"
+                    "machineFormat": "94063000276",
+                    "humanFormat": "94.06.30-002.76",
+                    "toString": "94.06.30-002.76"
                 }
             }
         },
         {
-            "id": "construct-rrn-leap-day-1996",
-            "input": "96022999865",
+            "id": "construct-rrn-leap-day-woman",
+            "input": "92022900434",
             "out": {
                 "value": {
-                    "machineFormat": "96022999865",
-                    "humanFormat": "96.02.29-998.65",
-                    "toString": "96.02.29-998.65"
+                    "machineFormat": "92022900434",
+                    "humanFormat": "92.02.29-004.34",
+                    "toString": "92.02.29-004.34"
                 }
             }
         },
         {
-            "id": "construct-rrn-leap-day-2000",
-            "input": "00022999719",
+            "id": "construct-rrn-leap-day-man",
+            "input": "96022900124",
             "out": {
                 "value": {
-                    "machineFormat": "00022999719",
-                    "humanFormat": "00.02.29-997.19",
-                    "toString": "00.02.29-997.19"
+                    "machineFormat": "96022900124",
+                    "humanFormat": "96.02.29-001.24",
+                    "toString": "96.02.29-001.24"
                 }
             }
         },
         {
             "id": "construct-rrn-check-digits-01",
-            "input": "83091499701",
+            "input": "90083000701",
             "out": {
                 "value": {
-                    "machineFormat": "83091499701",
-                    "humanFormat": "83.09.14-997.01",
-                    "toString": "83.09.14-997.01"
+                    "machineFormat": "90083000701",
+                    "humanFormat": "90.08.30-007.01",
+                    "toString": "90.08.30-007.01"
                 }
             }
         },
         {
             "id": "construct-bis-unknown-gender",
-            "input": "83291799850",
+            "input": "93291700224",
             "out": {
                 "value": {
-                    "machineFormat": "83291799850",
-                    "humanFormat": "83.29.17-998.50",
-                    "toString": "83.29.17-998.50"
+                    "machineFormat": "93291700224",
+                    "humanFormat": "93.29.17-002.24",
+                    "toString": "93.29.17-002.24"
                 }
             }
         },
         {
             "id": "construct-bis-known-gender",
-            "input": "90510299726",
+            "input": "91510200105",
             "out": {
                 "value": {
-                    "machineFormat": "90510299726",
-                    "humanFormat": "90.51.02-997.26",
-                    "toString": "90.51.02-997.26"
+                    "machineFormat": "91510200105",
+                    "humanFormat": "91.51.02-001.05",
+                    "toString": "91.51.02-001.05"
                 }
             }
         },
         {
             "id": "construct-self-assigned",
-            "input": "04663099835",
+            "input": "94663000211",
             "out": {
                 "value": {
-                    "machineFormat": "04663099835",
-                    "humanFormat": "04.66.30-998.35",
-                    "toString": "04.66.30-998.35"
+                    "machineFormat": "94663000211",
+                    "humanFormat": "94.66.30-002.11",
+                    "toString": "94.66.30-002.11"
                 }
             }
         },
         {
             "id": "construct-month-12",
-            "input": "83121799729",
+            "input": "96121700364",
             "out": {
                 "value": {
-                    "machineFormat": "83121799729",
-                    "humanFormat": "83.12.17-997.29",
-                    "toString": "83.12.17-997.29"
+                    "machineFormat": "96121700364",
+                    "humanFormat": "96.12.17-003.64",
+                    "toString": "96.12.17-003.64"
                 }
             }
         },
         {
             "id": "construct-month-32",
-            "input": "83321799871",
+            "input": "96321700211",
             "out": {
                 "value": {
-                    "machineFormat": "83321799871",
-                    "humanFormat": "83.32.17-998.71",
-                    "toString": "83.32.17-998.71"
+                    "machineFormat": "96321700211",
+                    "humanFormat": "96.32.17-002.11",
+                    "toString": "96.32.17-002.11"
                 }
             }
         },
         {
             "id": "construct-month-52",
-            "input": "83521799718",
+            "input": "96521700155",
             "out": {
                 "value": {
-                    "machineFormat": "83521799718",
-                    "humanFormat": "83.52.17-997.18",
-                    "toString": "83.52.17-997.18"
+                    "machineFormat": "96521700155",
+                    "humanFormat": "96.52.17-001.55",
+                    "toString": "96.52.17-001.55"
                 }
             }
         },
         {
             "id": "construct-month-72",
-            "input": "83721799860",
+            "input": "96721700297",
             "out": {
                 "value": {
-                    "machineFormat": "83721799860",
-                    "humanFormat": "83.72.17-998.60",
-                    "toString": "83.72.17-998.60"
+                    "machineFormat": "96721700297",
+                    "humanFormat": "96.72.17-002.97",
+                    "toString": "96.72.17-002.97"
                 }
             }
         },
         {
             "id": "construct-year-known-only",
-            "input": "91000099869",
+            "input": "91000000493",
             "out": {
                 "value": {
-                    "machineFormat": "91000099869",
-                    "humanFormat": "91.00.00-998.69",
-                    "toString": "91.00.00-998.69"
+                    "machineFormat": "91000000493",
+                    "humanFormat": "91.00.00-004.93",
+                    "toString": "91.00.00-004.93"
                 }
             }
         },
         {
             "id": "construct-year-known-day-99",
-            "input": "96009999817",
+            "input": "96009900243",
             "out": {
                 "value": {
-                    "machineFormat": "96009999817",
-                    "humanFormat": "96.00.99-998.17",
-                    "toString": "96.00.99-998.17"
+                    "machineFormat": "96009900243",
+                    "humanFormat": "96.00.99-002.43",
+                    "toString": "96.00.99-002.43"
                 }
             }
         },
         {
             "id": "construct-month-20",
-            "input": "92200099836",
+            "input": "92200000262",
             "out": {
                 "value": {
-                    "machineFormat": "92200099836",
-                    "humanFormat": "92.20.00-998.36",
-                    "toString": "92.20.00-998.36"
+                    "machineFormat": "92200000262",
+                    "humanFormat": "92.20.00-002.62",
+                    "toString": "92.20.00-002.62"
                 }
             }
         },
         {
             "id": "construct-month-40",
-            "input": "93400099704",
+            "input": "93400000130",
             "out": {
                 "value": {
-                    "machineFormat": "93400099704",
-                    "humanFormat": "93.40.00-997.04",
-                    "toString": "93.40.00-997.04"
+                    "machineFormat": "93400000130",
+                    "humanFormat": "93.40.00-001.30",
+                    "toString": "93.40.00-001.30"
                 }
             }
         },
         {
             "id": "construct-month-60",
-            "input": "94600099867",
+            "input": "94600000293",
             "out": {
                 "value": {
-                    "machineFormat": "94600099867",
-                    "humanFormat": "94.60.00-998.67",
-                    "toString": "94.60.00-998.67"
+                    "machineFormat": "94600000293",
+                    "humanFormat": "94.60.00-002.93",
+                    "toString": "94.60.00-002.93"
                 }
             }
         },
         {
-            "id": "construct-year-1899",
-            "input": "99031999847",
+            "id": "construct-year-2199",
+            "input": "99101900254",
             "out": {
                 "value": {
-                    "machineFormat": "99031999847",
-                    "humanFormat": "99.03.19-998.47",
-                    "toString": "99.03.19-998.47"
-                }
-            }
-        },
-        {
-            "id": "construct-year-2100",
-            "input": "00031999834",
-            "out": {
-                "value": {
-                    "machineFormat": "00031999834",
-                    "humanFormat": "00.03.19-998.34",
-                    "toString": "00.03.19-998.34"
+                    "machineFormat": "99101900254",
+                    "humanFormat": "99.10.19-002.54",
+                    "toString": "99.10.19-002.54"
                 }
             }
         },
         {
             "id": "construct-human-format",
             "input": {
-                "value": "83.09.17-997.08"
+                "value": "93.09.17-003.77"
             },
             "out": {
                 "value": {
-                    "machineFormat": "83091799708",
-                    "humanFormat": "83.09.17-997.08",
-                    "toString": "83.09.17-997.08"
+                    "machineFormat": "93091700377",
+                    "humanFormat": "93.09.17-003.77",
+                    "toString": "93.09.17-003.77"
                 }
             }
         },
         {
             "id": "construct-spaces",
             "input": {
-                "value": "83 09 17 997 08"
+                "value": "93 09 17 003 77"
             },
             "out": {
                 "value": {
-                    "machineFormat": "83091799708",
-                    "humanFormat": "83.09.17-997.08",
-                    "toString": "83.09.17-997.08"
+                    "machineFormat": "93091700377",
+                    "humanFormat": "93.09.17-003.77",
+                    "toString": "93.09.17-003.77"
                 }
             }
         },
         {
             "id": "construct-dots-space-dash",
             "input": {
-                "value": "83.09.17 - 997.08"
+                "value": "93.09.17 - 003.77"
             },
             "out": {
                 "value": {
-                    "machineFormat": "83091799708",
-                    "humanFormat": "83.09.17-997.08",
-                    "toString": "83.09.17-997.08"
+                    "machineFormat": "93091700377",
+                    "humanFormat": "93.09.17-003.77",
+                    "toString": "93.09.17-003.77"
                 }
             }
         },
         {
             "id": "construct-leading-space",
             "input": {
-                "value": " 83091799708"
+                "value": " 93091700377"
             },
             "out": {
                 "value": {
-                    "machineFormat": "83091799708",
-                    "humanFormat": "83.09.17-997.08",
-                    "toString": "83.09.17-997.08"
+                    "machineFormat": "93091700377",
+                    "humanFormat": "93.09.17-003.77",
+                    "toString": "93.09.17-003.77"
                 }
             }
         },
         {
             "id": "construct-custom-pattern-non-digits",
             "input": {
-                "value": "8309/1799708",
+                "value": "9309/1700377",
                 "pattern": "/\\D/"
             },
             "out": {
                 "value": {
-                    "machineFormat": "83091799708",
-                    "humanFormat": "83.09.17-997.08",
-                    "toString": "83.09.17-997.08"
+                    "machineFormat": "93091700377",
+                    "humanFormat": "93.09.17-003.77",
+                    "toString": "93.09.17-003.77"
                 }
             }
         },
         {
             "id": "construct-custom-pattern-removes-digits",
             "input": {
-                "value": "83091799708",
+                "value": "93091700377",
                 "pattern": "/[0-9]/"
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'83091799708' is not a valid identification number"
+                "message": "'93091700377' is not a valid identification number"
             }
         },
         {
             "id": "construct-custom-pattern-arabic-indic",
             "input": {
-                "value": "٨٣٠٩١٧٩٩٧٠٨",
+                "value": "٩٣٠٩١٧٠٠٣٧٧",
                 "pattern": "/\\D/"
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'٨٣٠٩١٧٩٩٧٠٨' is not a valid identification number"
+                "message": "'٩٣٠٩١٧٠٠٣٧٧' is not a valid identification number"
             }
         },
         {
             "id": "construct-malformed-pattern",
             "input": {
-                "value": "83091799708",
+                "value": "93091700377",
                 "pattern": "/["
             },
             "out": {
@@ -342,67 +331,67 @@
                     }
                 ],
                 "error": "UnexpectedValueException",
-                "message": "'83091799708' is not a valid identification number"
+                "message": "'93091700377' is not a valid identification number"
             }
         },
         {
             "id": "construct-slash-kept",
             "input": {
-                "value": "8309/1799708"
+                "value": "9309/1700377"
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'8309/1799708' is not a valid identification number"
+                "message": "'9309/1700377' is not a valid identification number"
             }
         },
         {
             "id": "construct-tab-kept",
             "input": {
-                "value": "83091799708\t"
+                "value": "93091700377\t"
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'83091799708\t' is not a valid identification number"
+                "message": "'93091700377\t' is not a valid identification number"
             }
         },
         {
             "id": "construct-letters",
             "input": {
-                "value": "abc83091799708"
+                "value": "abc93091700377"
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'abc83091799708' is not a valid identification number"
+                "message": "'abc93091700377' is not a valid identification number"
             }
         },
         {
             "id": "construct-ten-digits",
             "input": {
-                "value": "8309179970"
+                "value": "9309170037"
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'8309179970' is not a valid identification number"
+                "message": "'9309170037' is not a valid identification number"
             }
         },
         {
             "id": "construct-twelve-digits",
             "input": {
-                "value": "830917997087"
+                "value": "930917003777"
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'830917997087' is not a valid identification number"
+                "message": "'930917003777' is not a valid identification number"
             }
         },
         {
             "id": "construct-wrong-check",
             "input": {
-                "value": "83091799709"
+                "value": "93091700378"
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'83091799709' is not a valid identification number"
+                "message": "'93091700378' is not a valid identification number"
             }
         },
         {
@@ -468,34 +457,34 @@
         {
             "id": "construct-trailing-newline",
             "input": {
-                "value": "83091799708\n"
+                "value": "93091700377\n"
             },
             "out": {
                 "value": {
-                    "machineFormat": "83091799708\n",
-                    "humanFormat": "83.09.17-997.08",
-                    "toString": "83.09.17-997.08"
+                    "machineFormat": "93091700377\n",
+                    "humanFormat": "93.09.17-003.77",
+                    "toString": "93.09.17-003.77"
                 }
             }
         },
         {
             "id": "construct-trailing-crlf",
             "input": {
-                "value": "83091799708\r\n"
+                "value": "93091700377\r\n"
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'83091799708\r\n' is not a valid identification number"
+                "message": "'93091700377\r\n' is not a valid identification number"
             }
         },
         {
             "id": "construct-leading-newline",
             "input": {
-                "value": "\n83091799708"
+                "value": "\n93091700377"
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'\n83091799708' is not a valid identification number"
+                "message": "'\n93091700377' is not a valid identification number"
             }
         }
     ]

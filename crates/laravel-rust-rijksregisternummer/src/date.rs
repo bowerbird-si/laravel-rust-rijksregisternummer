@@ -133,19 +133,12 @@ impl FromStr for SimpleDate {
 /// use laravel_rust_rijksregisternummer::{Birthday, Kind, Rijksregisternummer};
 ///
 /// let number = Rijksregisternummer::create(
-///     Birthday::MonthUnknown { year: 1901, day: 0 },
-///     998,
+///     Birthday::MonthUnknown { year: 2091, day: 0 },
+///     4,
 ///     Kind::Rijksregisternummer,
 /// )?;
-/// assert_eq!(number.birth_year(), Some(1901));
+/// assert_eq!(number.birth_year(), Some(2091));
 /// assert_eq!(number.birthday(), None);
-/// // The year digits of 1900 and of 2000 are both `00`, so a number made with either does not say which.
-/// let either_century = Rijksregisternummer::create(
-///     Birthday::MonthUnknown { year: 2000, day: 0 },
-///     998,
-///     Kind::Rijksregisternummer,
-/// )?;
-/// assert_eq!(either_century.birth_year(), None);
 /// # Ok::<(), laravel_rust_rijksregisternummer::RrnError>(())
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

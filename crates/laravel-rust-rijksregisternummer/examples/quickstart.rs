@@ -5,7 +5,7 @@ use laravel_rust_rijksregisternummer::{Birthday, Kind, Rijksregisternummer};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Dirty input is cleaned: dots, dashes and spaces are removed.
-    let number = Rijksregisternummer::parse("83.09.17-997.08")?;
+    let number = Rijksregisternummer::parse("93.09.17-003.77")?;
     println!("Machine format: {}", number.machine_format());
     println!("Human format:   {}", number.human_format());
     println!(
@@ -22,7 +22,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
 
     // A bisnummer with unknown gender has no gender.
-    let bis = Rijksregisternummer::create(Birthday::new(1983, 9, 17)?, 998, Kind::BisUnknownGender)?;
+    let bis = Rijksregisternummer::create(Birthday::new(2093, 9, 17)?, 2, Kind::BisUnknownGender)?;
     println!("Bisnummer: {}, gender: {:?}", bis.human_format(), bis.gender());
 
     // Creating rejects what PHP's create() accepts: a date that does not exist.

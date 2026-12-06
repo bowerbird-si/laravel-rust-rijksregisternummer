@@ -48,10 +48,10 @@ The getters exist on both PHP classes; the helper versions take the number as th
 
 | PHP | Rust |
 | --- | --- |
-| `RijksregisternummerHelper::create('1983-09-17', 997, $type)` | `Rijksregisternummer::create(Birthday::new(1983, 9, 17)?, 997, kind)?.machine_format()` |
-| `Rijksregisternummer::create('1983-09-17', 997, $type)` | `Rijksregisternummer::create(Birthday::new(1983, 9, 17)?, 997, kind)?` |
-| `create('1983-00-17', …)` (month unknown) | `Birthday::new(1983, 0, 17)?` or `Birthday::MonthUnknown { year: 1983, day: 17 }` |
-| `create('0000-00-01', …)` (year unknown) | `Birthday::new(0, 0, 1)?` or `Birthday::YearUnknown { day: 1 }` |
+| `RijksregisternummerHelper::create('2093-09-17', 3, $type)` | `Rijksregisternummer::create(Birthday::new(2093, 9, 17)?, 3, kind)?.machine_format()` |
+| `Rijksregisternummer::create('2093-09-17', 3, $type)` | `Rijksregisternummer::create(Birthday::new(2093, 9, 17)?, 3, kind)?` |
+| `create('2093-00-17', …)` (month unknown) | `Birthday::new(2093, 0, 17)?` or `Birthday::MonthUnknown { year: 2093, day: 17 }` |
+| `create('0000-00-01', …)` (year unknown) | `Birthday::new(0, 0, day)?` or `Birthday::YearUnknown { day }` |
 | A `YYYY-MM-DD` string | `Birthday::Date(SimpleDate::from_iso(text)?)` |
 | `RijksregisternummerHelper::computeCheckDigits($birthday, $sequence, $type)` | `compute_check_digits(birthday, sequence, kind)?`; format with `{:02}` for PHP's two characters |
 | `RijksregisternummerHelper::TYPE_RIJKSREGISTERNUMMER` (1) | `Kind::Rijksregisternummer` |
@@ -64,9 +64,9 @@ The getters exist on both PHP classes; the helper versions take the number as th
 use laravel_rust_rijksregisternummer::{Birthday, Kind, Rijksregisternummer, RrnError};
 
 fn main() -> Result<(), RrnError> {
-    // PHP: RijksregisternummerHelper::create('2004-06-30', 998, RijksregisternummerHelper::TYPE_RIJKSREGISTERNUMMER)
-    let number = Rijksregisternummer::create(Birthday::new(2004, 6, 30)?, 998, Kind::Rijksregisternummer)?;
-    assert_eq!(number.machine_format(), "04063099803");
+    // PHP: RijksregisternummerHelper::create('2094-06-30', 2, RijksregisternummerHelper::TYPE_RIJKSREGISTERNUMMER)
+    let number = Rijksregisternummer::create(Birthday::new(2094, 6, 30)?, 2, Kind::Rijksregisternummer)?;
+    assert_eq!(number.machine_format(), "94063000276");
 
     Ok(())
 }

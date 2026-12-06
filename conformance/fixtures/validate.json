@@ -1,7 +1,7 @@
 {
     "generated_by": {
         "generator": "conformance/php/generate.php",
-        "php": "8.4.27",
+        "php": "8.5.12",
         "packages": {
             "setbased/exception": "2.6.0",
             "setbased/rijksregisternummer": "1.6.1"
@@ -10,148 +10,141 @@
     "group": "validate",
     "cases": [
         {
-            "id": "validate-valid-rrn-male-1983",
-            "input": "83091799708",
+            "id": "validate-valid-rrn-main",
+            "input": "93091700377",
             "out": {
                 "value": true
             }
         },
         {
-            "id": "validate-valid-rrn-female-1990",
-            "input": "90110299836",
+            "id": "validate-valid-rrn-woman-november",
+            "input": "91110200413",
             "out": {
                 "value": true
             }
         },
         {
-            "id": "validate-valid-rrn-female-1999",
-            "input": "99101999896",
+            "id": "validate-valid-rrn-woman-october",
+            "input": "99101900254",
             "out": {
                 "value": true
             }
         },
         {
-            "id": "validate-valid-rrn-born-2004",
-            "input": "04063099803",
+            "id": "validate-valid-rrn-born-june",
+            "input": "94063000276",
             "out": {
                 "value": true
             }
         },
         {
-            "id": "validate-valid-rrn-leap-day-1996",
-            "input": "96022999865",
+            "id": "validate-valid-rrn-leap-day-woman",
+            "input": "92022900434",
             "out": {
                 "value": true
             }
         },
         {
-            "id": "validate-valid-rrn-leap-day-2000",
-            "input": "00022999719",
+            "id": "validate-valid-rrn-leap-day-man",
+            "input": "96022900124",
             "out": {
                 "value": true
             }
         },
         {
             "id": "validate-valid-rrn-check-digits-01",
-            "input": "83091499701",
+            "input": "90083000701",
             "out": {
                 "value": true
             }
         },
         {
             "id": "validate-valid-bis-unknown-gender",
-            "input": "83291799850",
+            "input": "93291700224",
             "out": {
                 "value": true
             }
         },
         {
             "id": "validate-valid-bis-known-gender",
-            "input": "90510299726",
+            "input": "91510200105",
             "out": {
                 "value": true
             }
         },
         {
             "id": "validate-valid-self-assigned",
-            "input": "04663099835",
+            "input": "94663000211",
             "out": {
                 "value": true
             }
         },
         {
             "id": "validate-valid-month-12",
-            "input": "83121799729",
+            "input": "96121700364",
             "out": {
                 "value": true
             }
         },
         {
             "id": "validate-valid-month-32",
-            "input": "83321799871",
+            "input": "96321700211",
             "out": {
                 "value": true
             }
         },
         {
             "id": "validate-valid-month-52",
-            "input": "83521799718",
+            "input": "96521700155",
             "out": {
                 "value": true
             }
         },
         {
             "id": "validate-valid-month-72",
-            "input": "83721799860",
+            "input": "96721700297",
             "out": {
                 "value": true
             }
         },
         {
             "id": "validate-valid-year-known-only",
-            "input": "91000099869",
+            "input": "91000000493",
             "out": {
                 "value": true
             }
         },
         {
             "id": "validate-valid-year-known-day-99",
-            "input": "96009999817",
+            "input": "96009900243",
             "out": {
                 "value": true
             }
         },
         {
             "id": "validate-valid-month-20",
-            "input": "92200099836",
+            "input": "92200000262",
             "out": {
                 "value": true
             }
         },
         {
             "id": "validate-valid-month-40",
-            "input": "93400099704",
+            "input": "93400000130",
             "out": {
                 "value": true
             }
         },
         {
             "id": "validate-valid-month-60",
-            "input": "94600099867",
+            "input": "94600000293",
             "out": {
                 "value": true
             }
         },
         {
-            "id": "validate-valid-year-1899",
-            "input": "99031999847",
-            "out": {
-                "value": true
-            }
-        },
-        {
-            "id": "validate-valid-year-2100",
-            "input": "00031999834",
+            "id": "validate-valid-year-2199",
+            "input": "99101900254",
             "out": {
                 "value": true
             }
@@ -199,8 +192,22 @@
             }
         },
         {
+            "id": "validate-unknown-year-1900-sequence-999",
+            "input": "00009999908",
+            "out": {
+                "value": false
+            }
+        },
+        {
             "id": "validate-birthday-garbage",
             "input": "00000099968",
+            "out": {
+                "value": false
+            }
+        },
+        {
+            "id": "validate-year-below-1900",
+            "input": "99023099801",
             "out": {
                 "value": false
             }
@@ -215,21 +222,21 @@
         },
         {
             "id": "validate-wrong-check",
-            "input": "83091799709",
+            "input": "93091700378",
             "out": {
                 "value": false
             }
         },
         {
             "id": "validate-ten-digits",
-            "input": "8309179970",
+            "input": "9309170037",
             "out": {
                 "value": false
             }
         },
         {
             "id": "validate-twelve-digits",
-            "input": "830917997087",
+            "input": "930917003777",
             "out": {
                 "value": false
             }
@@ -250,49 +257,49 @@
         },
         {
             "id": "validate-human-format",
-            "input": "83.09.17-997.08",
+            "input": "93.09.17-003.77",
             "out": {
                 "value": false
             }
         },
         {
             "id": "validate-arabic-indic",
-            "input": "٨٣٠٩١٧٩٩٧٠٨",
+            "input": "٩٣٠٩١٧٠٠٣٧٧",
             "out": {
                 "value": false
             }
         },
         {
             "id": "validate-leading-space",
-            "input": " 83091799708",
+            "input": " 93091700377",
             "out": {
                 "value": false
             }
         },
         {
             "id": "validate-trailing-space",
-            "input": "83091799708 ",
+            "input": "93091700377 ",
             "out": {
                 "value": false
             }
         },
         {
             "id": "validate-leading-newline",
-            "input": "\n83091799708",
+            "input": "\n93091700377",
             "out": {
                 "value": false
             }
         },
         {
             "id": "validate-trailing-newline",
-            "input": "83091799708\n",
+            "input": "93091700377\n",
             "out": {
                 "value": true
             }
         },
         {
             "id": "validate-trailing-crlf",
-            "input": "83091799708\r\n",
+            "input": "93091700377\r\n",
             "out": {
                 "value": false
             }

@@ -20,9 +20,9 @@ use crate::Rijksregisternummer;
 /// use laravel_rust_rijksregisternummer::RijksregisternummerRule;
 ///
 /// let rule = RijksregisternummerRule::new();
-/// assert!(rule.check("83.09.17-997.08"));
-/// assert!(rule.check(" 83091799708 "));
-/// assert!(!rule.check("83.09.17-997.09"));
+/// assert!(rule.check("93.09.17-003.77"));
+/// assert!(rule.check(" 93091700377 "));
+/// assert!(!rule.check("93.09.17-003.78"));
 /// ```
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct RijksregisternummerRule;
@@ -43,8 +43,8 @@ impl RijksregisternummerRule {
     /// ```
     /// use laravel_rust_rijksregisternummer::RijksregisternummerRule;
     ///
-    /// assert!(RijksregisternummerRule::new().check("04.06.30-998.03"));
-    /// assert!(!RijksregisternummerRule::new().check("83.09.17-997.09"));
+    /// assert!(RijksregisternummerRule::new().check("94.06.30-002.76"));
+    /// assert!(!RijksregisternummerRule::new().check("93.09.17-003.78"));
     /// ```
     #[must_use]
     pub fn check(&self, value: &str) -> bool {

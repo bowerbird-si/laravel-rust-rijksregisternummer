@@ -84,21 +84,16 @@ write("$outDir/synthetic.json", provenance($versions) + $registry);
  * 'valid', 'invalid' or 'throws'. The last three groups hold inputs that PHP's create() turns into a number
  * its own isValid() rejects, can't inspect, or accepts for input it should have refused.
  *
- * No made-up number is anyone's real number. The rules are the register's (IT000, "Wijze van toekenning",
- * "Onvolledige geboortedatum" and "Onbekende geboortedatum", and the FAQ of the Flemish government's MAGDA
- * platform):
+ * No made-up number is anyone's real number. Two rules, and tests/synthetic_only.rs checks both:
  *
- * - For a complete birth date the sequence runs from 001 to 997 for men and from 002 to 998 for women, in
- *   the order of registration. The 500th child of one gender born on one day is moved to the scheme for
- *   incomplete dates. So 997 and 998 are the 499th child of that gender born that day. That happened on the
- *   dates used to stand for an unknown birth date (1 January, 1 July and 31 December), which are not used
- *   here; on any other day it is far above the number of births (about 300 a day in Belgium).
- * - For an incomplete birth date (the month or the whole date unknown) the sequence is the rank within the
- *   birth year and rolls over to the next day digits. Those series are in use: the 00.00.00 to 00.00.31
- *   series were exhausted by 2024. So no number with an unknown birth year is made here, and a number with
- *   an unknown month only for a year in the 2090s, which nobody has been born in yet.
- * - The register never assigns 000 or 999, a date that does not exist, or a month outside the four bands.
- *   Those numbers are used where an invalid one is needed.
+ * - Every valid number is for a birth date that has not happened yet: a year from 2090 to 2099, for a
+ *   complete date as for an incomplete one. The register cannot have assigned it, whatever the sequence
+ *   number. A high sequence is not a safe choice on a past date: sequences up to 997 and 998 are assigned.
+ * - Every other number is one the register never assigns: a date that does not exist, a sequence of 000 or
+ *   999, or a month outside the four bands. The 1900 base is only reached this way, so its arithmetic is
+ *   tested without a past date that could be someone's.
+ *
+ * PHP's create() is run on these inputs, and the test recomputes what PHP returns from them.
  *
  * @return array<string, array{0: string, 1: int, 2: int, 3: string}>
  */
@@ -110,28 +105,28 @@ function spec(): array
     $selfAssigned = H::TYPE_SELF_ASSIGNED;
 
     return [
-        // Complete birth dates.
-        'rrn-male-1983' => ['1983-09-17', 997, $rrn, 'valid'],
-        'rrn-female-1990' => ['1990-11-02', 998, $rrn, 'valid'],
-        'rrn-female-1999' => ['1999-10-19', 998, $rrn, 'valid'],
-        'rrn-born-2004' => ['2004-06-30', 998, $rrn, 'valid'],
-        'rrn-leap-day-1996' => ['1996-02-29', 998, $rrn, 'valid'],
-        'rrn-leap-day-2000' => ['2000-02-29', 997, $rrn, 'valid'],
-        'rrn-check-digits-01' => ['1983-09-14', 997, $rrn, 'valid'],
-        'bis-unknown-gender' => ['1983-09-17', 998, $bisUnknown, 'valid'],
-        'bis-known-gender' => ['1990-11-02', 997, $bisKnown, 'valid'],
-        'self-assigned' => ['2004-06-30', 998, $selfAssigned, 'valid'],
+        // Complete birth dates that have not happened yet.
+        'rrn-main' => ['2093-09-17', 3, $rrn, 'valid'],
+        'rrn-woman-november' => ['2091-11-02', 4, $rrn, 'valid'],
+        'rrn-woman-october' => ['2099-10-19', 2, $rrn, 'valid'],
+        'rrn-born-june' => ['2094-06-30', 2, $rrn, 'valid'],
+        'rrn-leap-day-woman' => ['2092-02-29', 4, $rrn, 'valid'],
+        'rrn-leap-day-man' => ['2096-02-29', 1, $rrn, 'valid'],
+        'rrn-check-digits-01' => ['2090-08-30', 7, $rrn, 'valid'],
+        'bis-unknown-gender' => ['2093-09-17', 2, $bisUnknown, 'valid'],
+        'bis-known-gender' => ['2091-11-02', 1, $bisKnown, 'valid'],
+        'self-assigned' => ['2094-06-30', 2, $selfAssigned, 'valid'],
         // The last encoded month of each band.
-        'month-12' => ['1983-12-17', 997, $rrn, 'valid'],
-        'month-32' => ['1983-12-17', 998, $bisUnknown, 'valid'],
-        'month-52' => ['1983-12-17', 997, $bisKnown, 'valid'],
-        'month-72' => ['1983-12-17', 998, $selfAssigned, 'valid'],
-        // The month is unknown: only for a year that nobody has been born in yet.
-        'year-known-only' => ['2091-00-00', 998, $rrn, 'valid'],
-        'year-known-day-99' => ['2096-00-99', 998, $rrn, 'valid'],
-        'month-20' => ['2092-00-00', 998, $bisUnknown, 'valid'],
-        'month-40' => ['2093-00-00', 997, $bisKnown, 'valid'],
-        'month-60' => ['2094-00-00', 998, $selfAssigned, 'valid'],
+        'month-12' => ['2096-12-17', 3, $rrn, 'valid'],
+        'month-32' => ['2096-12-17', 2, $bisUnknown, 'valid'],
+        'month-52' => ['2096-12-17', 1, $bisKnown, 'valid'],
+        'month-72' => ['2096-12-17', 2, $selfAssigned, 'valid'],
+        // The month is unknown: the same years.
+        'year-known-only' => ['2091-00-00', 4, $rrn, 'valid'],
+        'year-known-day-99' => ['2096-00-99', 2, $rrn, 'valid'],
+        'month-20' => ['2092-00-00', 2, $bisUnknown, 'valid'],
+        'month-40' => ['2093-00-00', 1, $bisKnown, 'valid'],
+        'month-60' => ['2094-00-00', 2, $selfAssigned, 'valid'],
         // Invalid numbers, which the register never assigns: a date that does not exist, or a sequence of 0 or 999.
         'invalid-date-feb-30' => ['2004-02-30', 1, $rrn, 'invalid'],
         'invalid-date-feb-29' => ['2001-02-29', 1, $rrn, 'invalid'],
@@ -140,12 +135,16 @@ function spec(): array
         'sequence-999' => ['1983-09-17', 999, $rrn, 'invalid'],
         // An unknown birth year, which only exists in series the register is assigning: shown with a sequence it never assigns.
         'unknown-year-sequence-999' => ['2000-00-99', 999, $rrn, 'invalid'],
+        // The same on the 1900 base.
+        'unknown-year-1900-sequence-999' => ['1900-00-99', 999, $rrn, 'invalid'],
         // A number isValid() can't inspect: the month is outside the four bands.
         'invalid-month-13' => ['1983-13-17', 1, $rrn, 'throws'],
-        // Inputs PHP's create() should refuse: a birthday that is not a date, and a year it reads as 1999 or 2000.
+        // Inputs PHP's create() should refuse: a birthday that is not a date, and a year outside 1900-2099.
         'birthday-garbage' => ['not-a-date', 999, $rrn, 'invalid'],
-        'year-1899' => ['1899-03-19', 998, $rrn, 'valid'],
-        'year-2100' => ['2100-03-19', 998, $rrn, 'valid'],
+        // PHP makes a number for it: for a date that does not exist one isValid() rejects.
+        'year-below-1900' => ['1899-02-30', 998, $rrn, 'invalid'],
+        // PHP takes the third and fourth character of the year, so this is the number of 2099-10-19 with sequence 2.
+        'year-2199' => ['2199-10-19', 2, $rrn, 'valid'],
     ];
 }
 
@@ -175,46 +174,46 @@ function registry(): array
 /** @return array<string, array{of: string, how: string, value: string}> */
 function derivations(array $numbers): array
 {
-    $a = $numbers['rrn-male-1983']['value'];
+    $a = $numbers['rrn-main']['value'];
     [$yy, $mm, $dd, $nnn, $cc] = explode('.', str_replace('-', '.', H::format($a)));
     $lastDigit = (int)substr($a, 10, 1);
 
     return [
         // Human format, and the separators clean() removes by default.
-        'a_human' => ['of' => 'rrn-male-1983', 'how' => 'human format yy.mm.dd-nnn.cc', 'value' => "$yy.$mm.$dd-$nnn.$cc"],
-        'a_spaces' => ['of' => 'rrn-male-1983', 'how' => 'groups joined by spaces', 'value' => "$yy $mm $dd $nnn $cc"],
+        'a_human' => ['of' => 'rrn-main', 'how' => 'human format yy.mm.dd-nnn.cc', 'value' => "$yy.$mm.$dd-$nnn.$cc"],
+        'a_spaces' => ['of' => 'rrn-main', 'how' => 'groups joined by spaces', 'value' => "$yy $mm $dd $nnn $cc"],
         'a_dots_space_dash' => [
-            'of' => 'rrn-male-1983',
+            'of' => 'rrn-main',
             'how' => 'groups joined by dots, a space and a dash',
             'value' => "$yy.$mm.$dd - $nnn.$cc",
         ],
-        'a_leading_space' => ['of' => 'rrn-male-1983', 'how' => 'leading space', 'value' => " $a"],
-        'a_trailing_space' => ['of' => 'rrn-male-1983', 'how' => 'trailing space', 'value' => "$a "],
+        'a_leading_space' => ['of' => 'rrn-main', 'how' => 'leading space', 'value' => " $a"],
+        'a_trailing_space' => ['of' => 'rrn-main', 'how' => 'trailing space', 'value' => "$a "],
         // Characters the default pattern keeps.
-        'a_slash' => ['of' => 'rrn-male-1983', 'how' => 'slash after the fourth digit', 'value' => substr($a, 0, 4) . '/' . substr($a, 4)],
-        'a_tab' => ['of' => 'rrn-male-1983', 'how' => 'trailing tab', 'value' => "$a\t"],
-        'a_letters' => ['of' => 'rrn-male-1983', 'how' => 'prefix abc', 'value' => "abc$a"],
+        'a_slash' => ['of' => 'rrn-main', 'how' => 'slash after the fourth digit', 'value' => substr($a, 0, 4) . '/' . substr($a, 4)],
+        'a_tab' => ['of' => 'rrn-main', 'how' => 'trailing tab', 'value' => "$a\t"],
+        'a_letters' => ['of' => 'rrn-main', 'how' => 'prefix abc', 'value' => "abc$a"],
         'a_arabic_indic' => [
-            'of' => 'rrn-male-1983',
+            'of' => 'rrn-main',
             'how' => 'each digit replaced by an Arabic-Indic digit',
             'value' => strtr($a, array_combine(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'])),
         ],
         // Removed only by the /\D/ pattern.
         'a_mixed_nondigits' => [
-            'of' => 'rrn-male-1983',
+            'of' => 'rrn-main',
             'how' => 'a newline, a backspace and a non-ASCII letter inserted',
             'value' => substr($a, 0, 3) . "\n" . substr($a, 3, 4) . "\x08" . substr($a, 7, 2) . 'é' . substr($a, 9),
         ],
         // Wrong lengths.
-        'a_ten_digits' => ['of' => 'rrn-male-1983', 'how' => 'last digit dropped', 'value' => substr($a, 0, 10)],
-        'a_twelve_digits' => ['of' => 'rrn-male-1983', 'how' => 'a 7 appended', 'value' => "{$a}7"],
+        'a_ten_digits' => ['of' => 'rrn-main', 'how' => 'last digit dropped', 'value' => substr($a, 0, 10)],
+        'a_twelve_digits' => ['of' => 'rrn-main', 'how' => 'a 7 appended', 'value' => "{$a}7"],
         // Newlines around a valid number.
-        'a_trailing_newline' => ['of' => 'rrn-male-1983', 'how' => 'trailing LF', 'value' => "$a\n"],
-        'a_trailing_crlf' => ['of' => 'rrn-male-1983', 'how' => 'trailing CRLF', 'value' => "$a\r\n"],
-        'a_leading_newline' => ['of' => 'rrn-male-1983', 'how' => 'leading LF', 'value' => "\n$a"],
+        'a_trailing_newline' => ['of' => 'rrn-main', 'how' => 'trailing LF', 'value' => "$a\n"],
+        'a_trailing_crlf' => ['of' => 'rrn-main', 'how' => 'trailing CRLF', 'value' => "$a\r\n"],
+        'a_leading_newline' => ['of' => 'rrn-main', 'how' => 'leading LF', 'value' => "\n$a"],
         // A wrong check digit: the last digit plus one, modulo ten.
         'a_wrong_check' => [
-            'of' => 'rrn-male-1983',
+            'of' => 'rrn-main',
             'how' => 'last check digit plus one, modulo ten',
             'value' => substr($a, 0, 10) . (string)(($lastDigit + 1) % 10),
         ],

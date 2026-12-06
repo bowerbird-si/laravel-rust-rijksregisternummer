@@ -25,7 +25,7 @@ command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 183
+count = 185
 source = "self"
 
 [parity]
@@ -70,7 +70,7 @@ core = true
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::is_valid_matches_php",
   "conformance/fixtures/validate.json#validate-valid-rrn-check-digits-01",
-  "conformance/fixtures/validate.json#validate-valid-rrn-leap-day-2000",
+  "conformance/fixtures/validate.json#validate-valid-rrn-leap-day-man",
   "conformance/fixtures/validate.json#validate-invalid-date-feb-30",
   "conformance/fixtures/validate.json#validate-sequence-999",
 ]
@@ -105,7 +105,7 @@ core = true
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::create_matches_php_and_rejects_what_php_accepts",
   "conformance/fixtures/create.json#create-rrn-check-digits-01",
-  "conformance/fixtures/create.json#create-rrn-female-1999",
+  "conformance/fixtures/create.json#create-rrn-woman-october",
 ]
 
 [[ability]]
@@ -129,7 +129,7 @@ tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::create_matches_php_and_rejects_what_php_accepts",
   "conformance/fixtures/create.json#create-invalid-date-feb-30",
   "conformance/fixtures/create.json#create-sequence-zero",
-  "conformance/fixtures/create.json#create-year-1899",
+  "conformance/fixtures/create.json#create-year-2199",
   "conformance/fixtures/create.json#create-birthday-garbage",
 ]
 reason = "PHP returns numbers its own isValid() rejects, reads with another century or accepts for a garbage birthday, and throws only for an unknown type; the port returns typed errors (InvalidDate, SequenceOutOfRange, YearOutOfRange) and makes the type an enum."
@@ -141,7 +141,7 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
-  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-rrn-main",
   "conformance/fixtures/inspect.json#inspect-year-known-only",
   "conformance/fixtures/inspect.json#inspect-unknown-year-sequence-999",
   "crates/laravel-rust-rijksregisternummer/src/lib.rs::unknown_birth_year_getters_match_php",
@@ -154,7 +154,7 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
-  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-rrn-main",
   "conformance/fixtures/inspect.json#inspect-year-known-only",
   "conformance/fixtures/inspect.json#inspect-unknown-year-sequence-999",
   "crates/laravel-rust-rijksregisternummer/src/lib.rs::unknown_birth_year_getters_match_php",
@@ -167,7 +167,7 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
-  "conformance/fixtures/inspect.json#inspect-rrn-female-1990",
+  "conformance/fixtures/inspect.json#inspect-rrn-woman-november",
   "conformance/fixtures/inspect.json#inspect-year-known-only",
 ]
 
@@ -178,7 +178,7 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
-  "conformance/fixtures/inspect.json#inspect-rrn-female-1990",
+  "conformance/fixtures/inspect.json#inspect-rrn-woman-november",
   "conformance/fixtures/inspect.json#inspect-year-known-day-99",
 ]
 
@@ -200,8 +200,8 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
-  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
-  "conformance/fixtures/inspect.json#inspect-rrn-female-1990",
+  "conformance/fixtures/inspect.json#inspect-rrn-main",
+  "conformance/fixtures/inspect.json#inspect-rrn-woman-november",
   "conformance/fixtures/inspect.json#inspect-bis-unknown-gender",
 ]
 
@@ -212,7 +212,7 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
-  "conformance/fixtures/inspect.json#inspect-rrn-female-1999",
+  "conformance/fixtures/inspect.json#inspect-rrn-woman-october",
   "conformance/fixtures/inspect.json#inspect-rrn-check-digits-01",
 ]
 
@@ -223,7 +223,7 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
-  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-rrn-main",
   "conformance/fixtures/inspect.json#inspect-bis-known-gender",
   "conformance/fixtures/inspect.json#inspect-self-assigned",
 ]
@@ -246,7 +246,7 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
-  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-rrn-main",
   "conformance/fixtures/inspect.json#inspect-year-known-only",
   "conformance/fixtures/inspect.json#inspect-unknown-year-sequence-999",
   "crates/laravel-rust-rijksregisternummer/src/lib.rs::unknown_birth_year_getters_match_php",
@@ -259,7 +259,7 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
-  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-rrn-main",
   "conformance/fixtures/inspect.json#inspect-bis-unknown-gender",
 ]
 
@@ -282,8 +282,8 @@ core = false
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::create_matches_php_and_rejects_what_php_accepts",
-  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
-  "conformance/fixtures/create.json#create-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-rrn-main",
+  "conformance/fixtures/create.json#create-rrn-main",
 ]
 
 [[ability]]
@@ -329,7 +329,7 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::constructor_matches_php",
-  "conformance/fixtures/construct.json#construct-rrn-male-1983",
+  "conformance/fixtures/construct.json#construct-rrn-main",
   "conformance/fixtures/construct.json#construct-spaces",
   "conformance/fixtures/construct.json#construct-custom-pattern-non-digits",
   "conformance/fixtures/construct.json#construct-invalid-date",
@@ -353,7 +353,7 @@ status = "covered"
 core = true
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::create_matches_php_and_rejects_what_php_accepts",
-  "conformance/fixtures/create.json#create-rrn-female-1990",
+  "conformance/fixtures/create.json#create-rrn-woman-november",
   "conformance/fixtures/create.json#create-default-type",
 ]
 
@@ -366,7 +366,8 @@ tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::create_matches_php_and_rejects_what_php_accepts",
   "conformance/fixtures/create.json#create-sequence-negative",
   "conformance/fixtures/create.json#create-invalid-date-feb-29",
-  "conformance/fixtures/create.json#create-year-2100",
+  "conformance/fixtures/create.json#create-year-2199",
+  "conformance/fixtures/create.json#create-year-below-1900",
 ]
 reason = "PHP's object create() throws an UnexpectedValueException for an invalid date, a sequence number that makes an invalid number or a birthday that is not a date, and returns a valid object for a year outside 1900-2099, which then reads as 1999 or 2000; the port returns typed errors (InvalidDate, SequenceOutOfRange, YearOutOfRange) for all of them."
 
@@ -409,7 +410,7 @@ status = "covered"
 core = false
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
-  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-rrn-main",
   "conformance/fixtures/inspect.json#inspect-year-known-only",
   "conformance/fixtures/inspect.json#inspect-unknown-year-sequence-999",
   "crates/laravel-rust-rijksregisternummer/src/lib.rs::unknown_birth_year_getters_match_php",
@@ -422,7 +423,7 @@ status = "covered"
 core = false
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
-  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-rrn-main",
   "conformance/fixtures/inspect.json#inspect-year-known-only",
   "conformance/fixtures/inspect.json#inspect-unknown-year-sequence-999",
   "crates/laravel-rust-rijksregisternummer/src/lib.rs::unknown_birth_year_getters_match_php",
@@ -435,7 +436,7 @@ status = "covered"
 core = false
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
-  "conformance/fixtures/inspect.json#inspect-rrn-female-1990",
+  "conformance/fixtures/inspect.json#inspect-rrn-woman-november",
   "conformance/fixtures/inspect.json#inspect-year-known-only",
 ]
 
@@ -446,7 +447,7 @@ status = "covered"
 core = false
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
-  "conformance/fixtures/inspect.json#inspect-rrn-female-1990",
+  "conformance/fixtures/inspect.json#inspect-rrn-woman-november",
   "conformance/fixtures/inspect.json#inspect-year-known-day-99",
 ]
 
@@ -468,8 +469,8 @@ status = "covered"
 core = false
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
-  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
-  "conformance/fixtures/inspect.json#inspect-rrn-female-1990",
+  "conformance/fixtures/inspect.json#inspect-rrn-main",
+  "conformance/fixtures/inspect.json#inspect-rrn-woman-november",
   "conformance/fixtures/inspect.json#inspect-bis-unknown-gender",
 ]
 
@@ -480,7 +481,7 @@ status = "covered"
 core = false
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
-  "conformance/fixtures/inspect.json#inspect-rrn-female-1999",
+  "conformance/fixtures/inspect.json#inspect-rrn-woman-october",
   "conformance/fixtures/inspect.json#inspect-rrn-check-digits-01",
 ]
 
@@ -491,7 +492,7 @@ status = "covered"
 core = false
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
-  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-rrn-main",
   "conformance/fixtures/inspect.json#inspect-bis-known-gender",
   "conformance/fixtures/inspect.json#inspect-self-assigned",
 ]
@@ -514,7 +515,7 @@ status = "covered"
 core = false
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
-  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-rrn-main",
   "conformance/fixtures/inspect.json#inspect-year-known-only",
   "conformance/fixtures/inspect.json#inspect-unknown-year-sequence-999",
   "crates/laravel-rust-rijksregisternummer/src/lib.rs::unknown_birth_year_getters_match_php",
@@ -527,7 +528,7 @@ status = "covered"
 core = false
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::getters_match_php_for_every_valid_number",
-  "conformance/fixtures/inspect.json#inspect-rrn-male-1983",
+  "conformance/fixtures/inspect.json#inspect-rrn-main",
   "conformance/fixtures/inspect.json#inspect-bis-unknown-gender",
 ]
 

@@ -10,14 +10,14 @@
 //! use laravel_rust_rijksregisternummer::{Birthday, Kind, Rijksregisternummer};
 //!
 //! // Dirty input is cleaned: dots, dashes and spaces are removed.
-//! let number = Rijksregisternummer::parse("83.09.17-997.08")?;
-//! assert_eq!(number.machine_format(), "83091799708");
-//! assert_eq!(number.birthday().map(|date| date.to_string()), Some("1983-09-17".to_owned()));
+//! let number = Rijksregisternummer::parse("93.09.17-003.77")?;
+//! assert_eq!(number.machine_format(), "93091700377");
+//! assert_eq!(number.birthday().map(|date| date.to_string()), Some("2093-09-17".to_owned()));
 //! assert_eq!(number.gender().as_str(), "M");
 //! assert_eq!(number.kind(), Kind::Rijksregisternummer);
 //!
-//! let created = Rijksregisternummer::create(Birthday::new(2004, 6, 30)?, 998, Kind::Rijksregisternummer)?;
-//! assert_eq!(created.human_format(), "04.06.30-998.03");
+//! let created = Rijksregisternummer::create(Birthday::new(2094, 6, 30)?, 2, Kind::Rijksregisternummer)?;
+//! assert_eq!(created.human_format(), "94.06.30-002.76");
 //! // A register number is personal data: `Display` and `Debug` never print it.
 //! assert_eq!(created.to_string(), "xx.xx.xx-xxx.xx");
 //! # Ok::<(), laravel_rust_rijksregisternummer::RrnError>(())
@@ -239,9 +239,9 @@ impl CleanMode {
 /// ```
 /// use laravel_rust_rijksregisternummer::Rijksregisternummer;
 ///
-/// let number = Rijksregisternummer::from_machine("04063099803")?;
-/// assert_eq!(number.human_format(), "04.06.30-998.03");
-/// assert_eq!(number.check_digits(), 3);
+/// let number = Rijksregisternummer::from_machine("94063000276")?;
+/// assert_eq!(number.human_format(), "94.06.30-002.76");
+/// assert_eq!(number.check_digits(), 76);
 /// # Ok::<(), laravel_rust_rijksregisternummer::RrnError>(())
 /// ```
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -281,11 +281,11 @@ impl Rijksregisternummer {
     /// ```
     /// use laravel_rust_rijksregisternummer::{CleanMode, Rijksregisternummer, RrnError};
     ///
-    /// let number = Rijksregisternummer::parse_with("83 09 17 997 08", CleanMode::Separators)?;
-    /// assert_eq!(number.machine_format(), "83091799708");
+    /// let number = Rijksregisternummer::parse_with("93 09 17 003 77", CleanMode::Separators)?;
+    /// assert_eq!(number.machine_format(), "93091700377");
     /// // Only the non-digit mode removes a slash.
-    /// assert_eq!(Rijksregisternummer::parse_with("8309/1799708", CleanMode::Separators).unwrap_err(), RrnError::InvalidCharacters);
-    /// assert_eq!(Rijksregisternummer::parse_with("8309/1799708", CleanMode::NonDigits)?, number);
+    /// assert_eq!(Rijksregisternummer::parse_with("9309/1700377", CleanMode::Separators).unwrap_err(), RrnError::InvalidCharacters);
+    /// assert_eq!(Rijksregisternummer::parse_with("9309/1700377", CleanMode::NonDigits)?, number);
     /// // The digit count is checked before the characters.
     /// assert_eq!(Rijksregisternummer::parse_with("8309/172111", CleanMode::Separators).unwrap_err(), RrnError::InvalidLength { actual: 10 });
     /// # Ok::<(), laravel_rust_rijksregisternummer::RrnError>(())
@@ -427,8 +427,8 @@ impl Rijksregisternummer {
     /// ```
     /// use laravel_rust_rijksregisternummer::Rijksregisternummer;
     ///
-    /// let number = Rijksregisternummer::from_machine("83091799708")?;
-    /// assert_eq!(number.human_format(), "83.09.17-997.08");
+    /// let number = Rijksregisternummer::from_machine("93091700377")?;
+    /// assert_eq!(number.human_format(), "93.09.17-003.77");
     /// assert_eq!(number.to_string(), "xx.xx.xx-xxx.xx");
     /// assert_eq!(format!("{number:?}"), "Rijksregisternummer(\"xx.xx.xx-xxx.xx\")");
     /// # Ok::<(), laravel_rust_rijksregisternummer::RrnError>(())
@@ -600,7 +600,7 @@ impl<'de> serde::Deserialize<'de> for Rijksregisternummer {
 /// ```
 /// use laravel_rust_rijksregisternummer::{CleanMode, clean};
 ///
-/// assert_eq!(clean("83.09.17-997.08", CleanMode::Separators), "83091799708");
+/// assert_eq!(clean("93.09.17-003.77", CleanMode::Separators), "93091700377");
 /// assert_eq!(clean("83 09\t17", CleanMode::Separators), "8309\t17");
 /// assert_eq!(clean("83 09\t17", CleanMode::NonDigits), "830917");
 /// // PHP's `/\D/` works on bytes: a digit in another script is not an ASCII digit.
@@ -628,8 +628,8 @@ pub fn clean(input: &str, mode: CleanMode) -> String {
 /// ```
 /// use laravel_rust_rijksregisternummer::format;
 ///
-/// assert_eq!(format("83091799708"), "83.09.17-997.08");
-/// assert_eq!(format("8309179970"), "8309179970");
+/// assert_eq!(format("93091700377"), "93.09.17-003.77");
+/// assert_eq!(format("9309170037"), "9309170037");
 /// ```
 #[must_use]
 pub fn format(input: &str) -> Cow<'_, str> {
@@ -714,31 +714,31 @@ mod tests {
 
     #[test]
     fn display_and_debug_never_print_the_number() {
-        let number = Rijksregisternummer::from_machine("83091799708").unwrap();
+        let number = Rijksregisternummer::from_machine("93091700377").unwrap();
         assert_eq!(number.to_string(), "xx.xx.xx-xxx.xx");
         assert_eq!(format!("{number:?}"), "Rijksregisternummer(\"xx.xx.xx-xxx.xx\")");
-        assert_eq!(number.human_format(), "83.09.17-997.08");
-        assert_eq!(number.machine_format(), "83091799708");
+        assert_eq!(number.human_format(), "93.09.17-003.77");
+        assert_eq!(number.machine_format(), "93091700377");
     }
 
     #[cfg(feature = "serde")]
     #[test]
     fn serde_writes_the_human_form_and_reads_any_clean_form() {
-        let number = Rijksregisternummer::from_machine("83091799708").unwrap();
-        assert_eq!(serde_json::to_string(&number).unwrap(), "\"83.09.17-997.08\"");
-        let back: Rijksregisternummer = serde_json::from_str("\"83 09 17 997 08\"").unwrap();
+        let number = Rijksregisternummer::from_machine("93091700377").unwrap();
+        assert_eq!(serde_json::to_string(&number).unwrap(), "\"93.09.17-003.77\"");
+        let back: Rijksregisternummer = serde_json::from_str("\"93 09 17 003 77\"").unwrap();
         assert_eq!(back, number);
-        assert!(serde_json::from_str::<Rijksregisternummer>("\"83091799709\"").is_err());
+        assert!(serde_json::from_str::<Rijksregisternummer>("\"93091700378\"").is_err());
     }
 
     #[cfg(feature = "serde")]
     #[test]
     fn serde_errors_never_echo_the_number() {
         // A deserializer's own error quotes the value it could not read, and that value is a number.
-        let number = "83091799708";
+        let number = "93091700377";
         let cases = [
             serde_json::from_str::<Rijksregisternummer>(number),
-            serde_json::from_value(serde_json::json!(83091799708_u64)),
+            serde_json::from_value(serde_json::json!(93091700377_u64)),
             serde_json::from_value(serde_json::json!(true)),
             serde_json::from_value(serde_json::json!([number])),
         ];
@@ -754,8 +754,8 @@ mod tests {
             national_register_number: Rijksregisternummer,
         }
         let person: Person =
-            serde_json::from_str(r#"{"national_register_number": "83.09.17-997.08"}"#).unwrap();
-        assert_eq!(person.national_register_number.human_format(), "83.09.17-997.08");
+            serde_json::from_str(r#"{"national_register_number": "93.09.17-003.77"}"#).unwrap();
+        assert_eq!(person.national_register_number.human_format(), "93.09.17-003.77");
         let error = serde_json::from_str::<Person>(&format!(r#"{{"national_register_number": {number}}}"#))
             .unwrap_err();
         let shown = format!("{error} {error:?}");
@@ -766,7 +766,7 @@ mod tests {
     fn errors_never_carry_the_whole_number() {
         // RrnError is Copy and holds a count, a month, or the year, month and day of a date that does
         // not exist. It never holds the sequence or the check digits, so no error carries a number.
-        let wrong_check = "83091799709";
+        let wrong_check = "93091700378";
         let checksum = Rijksregisternummer::from_machine(wrong_check).unwrap_err();
         assert_eq!(checksum, RrnError::InvalidChecksum);
 
@@ -787,30 +787,94 @@ mod tests {
         }
     }
 
-    /// PHP's getters on a number with an unknown birth year: fixture `inspect-unknown-year-sequence-999`.
-    ///
-    /// The repository holds no valid number with an unknown birth year, because the register is assigning
-    /// those series. This one has sequence 999, which the register never assigns, so the public
-    /// constructors refuse it; it is built here past that validation, only to read the getters.
-    #[test]
-    fn unknown_birth_year_getters_match_php() {
-        let text = "00009999937";
+    /// Builds a number past validation, to read getters on numbers the register never assigns. Every one
+    /// of them has sequence 999, so the public constructors refuse it: no number with a past date that
+    /// could be someone's is ever made in this crate.
+    fn past_validation(text: &str, born_2000: bool) -> Rijksregisternummer {
         let number = Rijksregisternummer {
             digits: text.as_bytes().try_into().expect("11 digits"),
-            born_2000: true,
+            born_2000,
         };
-        assert_eq!(number.birthday(), None);
-        assert_eq!(number.birth_year(), None);
-        assert_eq!(number.birth_month(), None);
-        assert_eq!(number.birth_day_of_month(), None);
-        assert_eq!(number.check_digits(), 37);
+        assert_eq!(
+            Rijksregisternummer::from_machine(text).unwrap_err(),
+            RrnError::SequenceOutOfRange { actual: 999 },
+            "a number the register never assigns"
+        );
+
+        number
+    }
+
+    /// Getters on an unknown birth year, on both bases: the year digits are `00` with month `00`, so the
+    /// year reads as unknown.
+    #[test]
+    fn unknown_birth_year_getters_match_php() {
+        for (text, born_2000, check) in [("00009999937", true, 37), ("00009999908", false, 8)] {
+            let number = past_validation(text, born_2000);
+            assert_eq!(number.birthday(), None);
+            assert_eq!(number.birth_year(), None);
+            assert_eq!(number.birth_month(), None);
+            assert_eq!(number.birth_day_of_month(), None);
+            assert_eq!(number.check_digits(), check);
+            assert_eq!(number.gender(), Gender::Male);
+            assert_eq!(number.sequence_number(), 999);
+            assert_eq!(number.kind(), Kind::Rijksregisternummer);
+            assert!(!number.is_known_birthday());
+        }
+    }
+
+    /// Getters on a complete date on the 1900 base. The repository holds no usable number with a past
+    /// date, so the base is read on a number the register never assigns.
+    #[test]
+    fn getters_on_the_1900_base_work() {
+        let number = past_validation("83091799906", false);
+        assert_eq!(
+            number.birthday().map(|date| date.to_string()),
+            Some("1983-09-17".to_owned())
+        );
+        assert_eq!(number.birth_year(), Some(1983));
+        assert_eq!(number.birth_month(), Some(9));
+        assert_eq!(number.birth_day_of_month(), Some(17));
+        assert_eq!(number.check_digits(), 6);
         assert_eq!(number.gender(), Gender::Male);
         assert_eq!(number.sequence_number(), 999);
         assert_eq!(number.kind(), Kind::Rijksregisternummer);
-        assert!(!number.is_known_birthday());
+        assert!(number.is_known_birthday());
+        assert!(number.is_rijksregisternummer());
+    }
+
+    #[test]
+    fn a_day_above_99_is_refused_when_the_month_is_unknown() {
+        // Only the two free day digits exist then: 0 to 99.
+        let known_year = RrnError::InvalidDate {
+            year: 2091,
+            month: 0,
+            day: 100,
+        };
+        assert_eq!(Birthday::new(2091, 0, 100).unwrap_err(), known_year);
+        let birthday = Birthday::MonthUnknown { year: 2091, day: 100 };
         assert_eq!(
-            Rijksregisternummer::from_machine(text).unwrap_err(),
-            RrnError::SequenceOutOfRange { actual: 999 }
+            compute_check_digits(birthday, 4, Kind::Rijksregisternummer),
+            Err(known_year)
+        );
+        assert_eq!(
+            Rijksregisternummer::create(birthday, 4, Kind::Rijksregisternummer),
+            Err(known_year)
+        );
+
+        let unknown_year = RrnError::InvalidDate {
+            year: 1900,
+            month: 0,
+            day: 100,
+        };
+        assert_eq!(Birthday::new(0, 0, 100).unwrap_err(), unknown_year);
+        let birthday = Birthday::YearUnknown { day: 100 };
+        assert_eq!(
+            compute_check_digits(birthday, 999, Kind::Rijksregisternummer),
+            Err(unknown_year)
+        );
+        assert_eq!(
+            Rijksregisternummer::create(birthday, 999, Kind::Rijksregisternummer),
+            Err(unknown_year)
         );
     }
 }

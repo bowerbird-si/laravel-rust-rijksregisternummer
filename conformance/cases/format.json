@@ -14,14 +14,14 @@
       "id": "format-machine-format",
       "fn": "format",
       "input": {
-        "$number": "rrn-male-1983"
+        "$number": "rrn-main"
       }
     },
     {
       "id": "format-leading-zero-year",
       "fn": "format",
       "input": {
-        "$number": "rrn-leap-day-2000"
+        "$number": "rrn-leap-day-man"
       }
     },
     {
