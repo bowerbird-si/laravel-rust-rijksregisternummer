@@ -140,18 +140,25 @@ fn main() -> Result<(), RrnError> {
 directly: `Birthday::Date(SimpleDate::from_iso("2093-09-17")?)`, `Birthday::MonthUnknown { year, day }`
 and `Birthday::YearUnknown { day }`.
 
-PHP's helper `create()` reads the year, month and day at fixed positions of the birthday string and checks
-no format, so it returns a string for every input, an empty birthday included. The port takes a `Birthday`:
-a string that is not a `YYYY-MM-DD` date fails in `SimpleDate::from_iso` with `InvalidDateFormat`, and
-`create` returns an error where PHP's string is not a valid number and where the year is outside 1900–2099:
+PHP has two `create()` methods. The helper reads the year, month and day at fixed byte offsets of the
+birthday string and checks no format, so it returns a string for any input, an empty birthday or one that
+is not a date included. It throws only for a type that is not one of its four constants. The string can be
+a number that PHP's own `isValid()` rejects, or one that makes `isValid()` throw. The object's `create()`
+gives that string to its constructor, which throws `UnexpectedValueException` in the first case and
+`FallenException` in the second.
+
+The port takes a `Birthday`. A string that is not a `YYYY-MM-DD` date fails in `SimpleDate::from_iso` with
+`InvalidDateFormat`; a date in that shape that does not exist fails there with `InvalidDate`. `create`
+returns an error where PHP's string is not a valid number, and where the year is outside 1900–2099:
 
 | Input | Error |
 | --- | --- |
-| A date that does not exist, such as 2001-02-29 | `RrnError::InvalidDate` |
+| A date that does not exist, such as 2001-02-29 or a month of 13 | `RrnError::InvalidDate` |
 | A sequence number of 0, or above 998 | `RrnError::SequenceOutOfRange` |
 | A year outside 1900–2099 | `RrnError::YearOutOfRange` |
 
-PHP's object `create()` gives that string to its constructor, so it throws for the first two kinds. For a year outside the range PHP makes a number anyway: it takes the third and fourth character of the birthday as year digits, so 2199 reads as 2099.
+For a year outside the range PHP makes a number anyway: it takes the third and fourth byte of the birthday
+as year digits, so 2199 reads as 2099.
 
 ```rust
 use laravel_rust_rijksregisternummer::{Birthday, Kind, Rijksregisternummer, RrnError};

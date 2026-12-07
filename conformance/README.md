@@ -51,9 +51,10 @@ the register assigns. The decision record is `design/decisions/0002-not-yet-born
   complete date as for an incomplete one. The register cannot have assigned it, whatever the sequence
   number. A high sequence is not a safe choice on a past date: the National Register documents that a
   series can be exhausted, so 997 and 998 are assigned.
-- **Every other number is one the register never assigns:** a wrong check digit, a sequence of 000 or 999,
-  a month outside the four bands, or a date that does not exist with a day of 31 or less. A day above 31
-  is not relied on: the register itself uses such day codes for a person whose birth date is unknown, so
+- **Every other number is one the register does not assign:** a wrong check digit, a sequence of 000 or
+  999, or a calendar date that does not exist with a month of 1 to 12 and a day of 31 or less. Nothing
+  else is relied on: not a month outside the four bands (the number with a thirteenth month is for 2093),
+  and not a day above 31, which the register itself uses for a person whose birth date is unknown, so
   PHP's "invalid" does not mean "never issued" there. Numbers on the 1900 base are made this way only, so
   the arithmetic of both bases is tested without a past date that could be someone's.
 - **A number made from a date that has passed, or from an unknown year, is raw.** PHP makes it and the
@@ -70,21 +71,31 @@ the register assigns. The decision record is `design/decisions/0002-not-yet-born
 `tests/synthetic_only.rs` keeps it so. It recomputes every number of `synthetic.json` from its inputs as
 PHP's `create()` does and every derived value from its named rule, so the registry cannot hold a value its
 inputs do not explain. One rule, `unassignable`, is applied to every listed number, to every derived value
-and to every 11 digits found inside one, whatever the value's origin: a valid number must be for a year
-from 2090 on, and the date is looked at before anything else.
+and to every 11 digits found inside one, whatever the value's origin. It decides with check arithmetic of
+its own, not with the port's parser, so that a parser bug cannot hide a number. A number whose check
+digits are right must be for a year from 2090 on under every base that fits, or for a calendar date that
+does not exist; a wrong check digit or a sequence of 000 or 999 is relied on too.
 
 The scan is a heuristic backstop, not a proof. It reads every file Git tracks (hidden files and lock
-files included), their names, and every new file that is neither ignored nor hidden. It fails on 11
-digits in the grouping of a register number, on 11 digits in another grouping or inside a longer run when
-they are a valid number, on decimal digits of any script, and on the same shapes written with an escape
-for each digit. It reports the file, the line and the shape, never the digits, because its output is
-public. It does not find a number split over two literals or two lines, or inside a token of exactly 40
-or 64 hexadecimal characters with a letter in it. It also fails on any `Birthday` in a tracked file that
-is built from a date that has passed or from an unknown year, which would make a number at run time, in
-the spellings it can read; one built from variables is not seen, so the conformance test guards the
-birthdays it takes from fixtures. So an example in the README or the docs may only use a listed number,
-and may only build a number for a year from 2090 on. To add one, change an input in `spec()` or a rule in
+files included), through the raw bytes of its path, so a name that is not UTF-8 is read like any other,
+and every new file that is neither ignored nor hidden. A file's name is decoded like its contents. It
+fails on 11 digits in the grouping of a register number, on 11 digits in another grouping or inside a
+longer run when their check digits are right on either base (it does not trust the port's verdict on a
+date), on decimal digits of any script, and on the same shapes written with `\x`, `\u`, octal or percent
+escapes. It reports the file, the line and the shape with every digit of the path replaced, and never the
+digits it found, because its output is public. It does not find a number split over two literals or two
+lines, a number in another grouping than the form with commas between its groups, or a number inside a
+token of exactly 40 or 64 hexadecimal characters with a letter in it. It also fails on any `Birthday` in a
+tracked file that is built from a date that has passed or from an unknown year, which would make a number
+at run time, in the spellings it can read: integer literals with a radix prefix and underscores, a line
+break before the parenthesis, and a quoted date after `from_str`, `parse` or `from_iso`. One built from
+variables or constants is not seen, so the conformance test guards the birthdays it takes from fixtures,
+and fails with the case's id. So an example in the README or the docs may only use a listed number, and
+may only build a number for a year from 2090 on. To add one, change an input in `spec()` or a rule in
 `derivations()` and regenerate.
+
+PHP's exception messages quote the input. The generator keeps a message's words and replaces every run of
+digits in it with a number sign, so a fixture never repeats a number in a message.
 
 ## Lock file
 

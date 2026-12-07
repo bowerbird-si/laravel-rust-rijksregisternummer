@@ -25,14 +25,21 @@ that is how a number tells 1983 from 2083. The encoded month gives the kind:
 A month of 0 (or 20, 40, 60) means the month of birth is unknown; a year of `00` with an unknown month
 means the year is unknown too.
 
-What PHP accepts is wider than what the register issues, and narrower in one place. The register gives a
-bisnummer with unknown gender an odd counter only; PHP accepts an even one too. The register uses day
-codes above 31 for a person whose birth date is unknown; PHP rejects them as dates that do not exist. And
-the KSZ calls a number whose month is above 60 a TER number, whose date digits are the date of creation
-([register formats](https://www.ksz-bcss.fgov.be/nl/project/rijksregisterksz-registers),
-[integration I605](https://www.ksz-bcss.fgov.be/sites/default/files/assets/diensten_en_support/documentatie/dd80202.pdf)).
-The port follows PHP in all three: `birthday()` and `birth_year()` of a number in the last band return
-that date as if it were a birth date.
+**A number that validates is not proof that the register issued it.** Validation is structural: it checks
+the check digits, the month's band, the date and the sequence. What PHP accepts is wider than what the
+register issues, and narrower in one place:
+
+- The register gives a bisnummer with unknown gender an odd counter only; PHP accepts an even one too.
+- The register uses day codes above 31 for a person whose birth date is unknown. PHP, and so the port,
+  accept such a day when the month is unknown, and reject it when the month is known, because then it is
+  read as a day of that month.
+- The KSZ calls a number whose encoded month is above 60 a TER number, whose six date digits are the date
+  of creation, not of birth ([register formats](https://www.ksz-bcss.fgov.be/nl/project/rijksregisterksz-registers),
+  [integration I605](https://www.ksz-bcss.fgov.be/sites/default/files/assets/diensten_en_support/documentatie/dd80202.pdf)).
+  PHP, and so the port, treat it as PHP's "self-assigned number": `kind()` returns `Kind::SelfAssigned`,
+  and `birthday()` and `birth_year()` return that date as if it were a birth date.
+
+`is_known_birthday()` is true when the month is known.
 
 The crate gives you a `Rijksregisternummer` type that is always valid, functions to clean, format and
 check strings, `create()` to make a new number, and a `RijksregisternummerRule` for Laravel for Rust
