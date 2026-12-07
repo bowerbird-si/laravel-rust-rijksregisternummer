@@ -699,15 +699,22 @@ fn a_file_name_is_scanned_too() {
         unregistered(&format!("docs/{stranger}/x.yml"), &registered),
         vec![(1, "11 digits")]
     );
-    // A path is shown with every digit replaced, of any script.
+    // A path is shown with every digit replaced, of any script. The comparison prints neither side:
+    // a path that is not masked holds a number.
     let fullwidth: String = MADE_UP.chars().map(|digit| script(0xFF10, digit)).collect();
-    assert_eq!(
-        masked(&format!("docs/{MADE_UP}/{stranger}-{fullwidth}.md")),
-        "docs/###########/###########-###########.md"
+    assert!(
+        is_masked(
+            &format!("docs/{MADE_UP}/{stranger}-{fullwidth}.md"),
+            "docs/###########/###########-###########.md"
+        ),
+        "a path is not masked as expected"
     );
     // A set of digits that sits next to other sets: the mathematical double-struck digits.
     let double_struck: String = MADE_UP.chars().map(|digit| script(0x1D7D8, digit)).collect();
-    assert_eq!(masked(&format!("docs/{double_struck}.md")), "docs/###########.md");
+    assert!(
+        is_masked(&format!("docs/{double_struck}.md"), "docs/###########.md"),
+        "a path in double-struck digits is not masked as expected"
+    );
 }
 
 /// A Git repository in a directory of its own, removed when it goes out of scope.
@@ -936,6 +943,12 @@ fn masked(path: &str) -> String {
             }
         })
         .collect()
+}
+
+/// Whether `path` is masked to `expected`. The comparison prints neither side: a path that is not
+/// masked holds a number.
+fn is_masked(path: &str, expected: &str) -> bool {
+    masked(path) == expected
 }
 
 /// The line and the digits of every shape in `text`, each once.

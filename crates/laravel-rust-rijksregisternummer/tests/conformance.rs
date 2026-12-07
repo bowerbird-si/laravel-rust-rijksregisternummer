@@ -86,7 +86,7 @@ fn fixtures(group: &str) -> Vec<(String, Value, Value)> {
         names.sort();
         names
     };
-    assert_eq!(fixture["group"], group, "{group}.json is about another group");
+    assert!(fixture["group"] == group, "{group}.json is about another group");
     assert!(
         fixture["generated_by"]["php"].is_string(),
         "{group}.json: no PHP version in the provenance"
@@ -110,9 +110,12 @@ fn fixtures(group: &str) -> Vec<(String, Value, Value)> {
         let id = entry["id"]
             .as_str()
             .unwrap_or_else(|| shape(group, "a case has no id"));
+        // An id is echoed in failure messages, so it must not be able to carry a number, and it must
+        // start with the group. Until both are known, the message gives the case's place and not its id.
         assert!(
-            id.starts_with(&format!("{group}-")),
-            "{group}.json: case {id} does not start with the group"
+            id.starts_with(&format!("{group}-")) && plain_id(id),
+            "{group}.json: case number {} does not start with the group, or is not a plain id",
+            ids.len()
         );
         assert!(!ids.contains(&id), "{group}.json: case {id} appears twice");
         ids.push(id);
@@ -233,6 +236,19 @@ fn outcome(value: &Value, id: &str, at: &str) {
         names == ["error", "message"] || names == ["value"],
         "case {id}: {at} is not one recorded outcome"
     );
+}
+
+/// Whether an id is plain enough to be echoed in a failure message: at most 64 characters, lowercase
+/// letters, digits and dashes, and no run of seven digits, so it cannot carry a register number.
+fn plain_id(id: &str) -> bool {
+    id.len() <= 64
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+        && !id
+            .as_bytes()
+            .windows(7)
+            .any(|run| run.iter().all(u8::is_ascii_digit))
 }
 
 /// Whether `value` is an object with exactly these keys, each written out, a null included.
