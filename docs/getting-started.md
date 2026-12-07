@@ -6,11 +6,11 @@ Every number on this page is synthetic, made from an invented birthday and seque
 
 ## Install
 
-The crate is not on crates.io yet. Add it from GitHub:
+Add the crate from crates.io:
 
 ```toml
 [dependencies]
-laravel-rust-rijksregisternummer = { git = "https://github.com/bowerbird-si/laravel-rust-rijksregisternummer" }
+laravel-rust-rijksregisternummer = "0.1"
 ```
 
 | Feature | Default | What it adds |

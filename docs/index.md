@@ -55,6 +55,4 @@ is synthetic, made from an invented birthday and sequence number.
 | Install the package, read, create and validate numbers, and keep them out of logs | [Getting started](getting-started.md) |
 | Find the Rust equivalent of a PHP call, and what behaves differently | [Migrating from PHP](migrating-from-php.md) |
 
-The package is pre-release: it is not on crates.io yet.
-
 Community package, not affiliated with Laravel.
