@@ -105,14 +105,16 @@ port's.
 - **No trailing newline.** PHP's `$` matches before one final newline, so `isValid()` accepts
   `"…\n"`, `format()` drops the newline and `machineFormat()` keeps it. The port wants exactly 11 ASCII
   digits everywhere; trim the input first if it can carry a newline.
-- **`create()` and `computeCheckDigits()` reject bad input.** PHP's helper returns a string for every
-  birthday it can read characters from, also one that its own `isValid()` rejects or that reads with
+- **`create()` and `compute_check_digits()` reject bad input.** PHP's helper reads the year, month and day
+  at fixed positions of the birthday string and checks no format, so it returns a string for an empty
+  birthday or one that is not a date, for one that its own `isValid()` rejects, and for one that reads with
   another century. PHP's object `create()` gives that string to its constructor: it throws
   `UnexpectedValueException` when `isValid()` is false and `FallenException` when `isValid()` throws. A
   year outside 1900–2099 is not an error in PHP: the number gets the third and fourth character of the
-  birthday as year digits, so 2199 reads as 2099. The port returns `RrnError::InvalidDateFormat`,
-  `InvalidDate`, `SequenceOutOfRange` or `YearOutOfRange`, and the type is the `Kind` enum, so there
-  is no unknown type to throw for.
+  birthday as year digits, so 2199 reads as 2099. The port takes a `Birthday`: a string that is not a date
+  fails in `SimpleDate::from_iso` with `InvalidDateFormat`, and `create` returns `InvalidDate`,
+  `SequenceOutOfRange` or `YearOutOfRange`. The type is the `Kind` enum, so there is no unknown type to
+  throw for.
 - **`Display` does not print the number.** PHP's `__toString()` returns the number. Rust's `Display`,
   which `to_string()`, `{}` and loggers use, prints `xx.xx.xx-xxx.xx` (see [Privacy](#privacy)).
   `human_format()` returns the number, and serde writes it.

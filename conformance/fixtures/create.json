@@ -1,7 +1,7 @@
 {
     "generated_by": {
         "generator": "conformance/php/generate.php",
-        "php": "8.4.27",
+        "php": "8.5.12",
         "packages": {
             "setbased/exception": "2.6.0",
             "setbased/rijksregisternummer": "1.6.1"
@@ -499,92 +499,46 @@
         {
             "id": "create-sequence-zero",
             "input": {
-                "birthday": "1983-09-17",
+                "birthday": "2095-09-17",
                 "sequence": 0,
                 "type": 1
             },
             "out": {
                 "helper": {
-                    "value": "83091700035",
+                    "value": "95091700025",
                     "isValid": {
                         "value": false
                     }
                 },
                 "object": {
                     "error": "UnexpectedValueException",
-                    "message": "'83091700035' is not a valid identification number"
+                    "message": "'95091700025' is not a valid identification number"
                 },
                 "checkDigits": {
-                    "value": "35"
+                    "value": "25"
                 }
             }
         },
         {
             "id": "create-sequence-999",
             "input": {
-                "birthday": "1983-09-17",
+                "birthday": "2095-09-17",
                 "sequence": 999,
                 "type": 1
             },
             "out": {
                 "helper": {
-                    "value": "83091799906",
+                    "value": "95091799993",
                     "isValid": {
                         "value": false
                     }
                 },
                 "object": {
                     "error": "UnexpectedValueException",
-                    "message": "'83091799906' is not a valid identification number"
+                    "message": "'95091799993' is not a valid identification number"
                 },
                 "checkDigits": {
-                    "value": "06"
-                }
-            }
-        },
-        {
-            "id": "create-unknown-year-sequence-999",
-            "input": {
-                "birthday": "2000-00-99",
-                "sequence": 999,
-                "type": 1
-            },
-            "out": {
-                "helper": {
-                    "value": "00009999937",
-                    "isValid": {
-                        "value": false
-                    }
-                },
-                "object": {
-                    "error": "UnexpectedValueException",
-                    "message": "'00009999937' is not a valid identification number"
-                },
-                "checkDigits": {
-                    "value": "37"
-                }
-            }
-        },
-        {
-            "id": "create-unknown-year-1900-sequence-999",
-            "input": {
-                "birthday": "1900-00-99",
-                "sequence": 999,
-                "type": 1
-            },
-            "out": {
-                "helper": {
-                    "value": "00009999908",
-                    "isValid": {
-                        "value": false
-                    }
-                },
-                "object": {
-                    "error": "UnexpectedValueException",
-                    "message": "'00009999908' is not a valid identification number"
-                },
-                "checkDigits": {
-                    "value": "08"
+                    "value": "93"
                 }
             }
         },
@@ -727,76 +681,76 @@
         {
             "id": "create-sequence-negative",
             "input": {
-                "birthday": "1983-09-17",
+                "birthday": "2095-09-17",
                 "sequence": -997,
                 "type": 1
             },
             "out": {
                 "helper": {
-                    "value": "830917-99762",
+                    "value": "950917-99752",
                     "isValid": {
                         "value": false
                     }
                 },
                 "object": {
                     "error": "UnexpectedValueException",
-                    "message": "'830917-99762' is not a valid identification number"
+                    "message": "'950917-99752' is not a valid identification number"
                 },
                 "checkDigits": {
-                    "value": "62"
+                    "value": "52"
                 }
             }
         },
         {
             "id": "create-sequence-minus-one",
             "input": {
-                "birthday": "1983-09-17",
+                "birthday": "2095-09-17",
                 "sequence": -1,
                 "type": 1
             },
             "out": {
                 "helper": {
-                    "value": "830917-0136",
+                    "value": "950917-0126",
                     "isValid": {
                         "value": false
                     }
                 },
                 "object": {
                     "error": "UnexpectedValueException",
-                    "message": "'830917-0136' is not a valid identification number"
+                    "message": "'950917-0126' is not a valid identification number"
                 },
                 "checkDigits": {
-                    "value": "36"
+                    "value": "26"
                 }
             }
         },
         {
             "id": "create-sequence-1000",
             "input": {
-                "birthday": "1983-09-17",
+                "birthday": "2095-09-17",
                 "sequence": 1000,
                 "type": 1
             },
             "out": {
                 "helper": {
-                    "value": "830917100005",
+                    "value": "950917100092",
                     "isValid": {
                         "value": false
                     }
                 },
                 "object": {
                     "error": "UnexpectedValueException",
-                    "message": "'830917100005' is not a valid identification number"
+                    "message": "'950917100092' is not a valid identification number"
                 },
                 "checkDigits": {
-                    "value": "05"
+                    "value": "92"
                 }
             }
         },
         {
             "id": "create-type-zero",
             "input": {
-                "birthday": "1983-09-17",
+                "birthday": "2095-09-17",
                 "sequence": 997,
                 "type": 0
             },
@@ -818,7 +772,7 @@
         {
             "id": "create-type-three",
             "input": {
-                "birthday": "1983-09-17",
+                "birthday": "2095-09-17",
                 "sequence": 997,
                 "type": 3
             },
@@ -840,7 +794,7 @@
         {
             "id": "create-type-negative",
             "input": {
-                "birthday": "1983-09-17",
+                "birthday": "2095-09-17",
                 "sequence": 997,
                 "type": -1
             },

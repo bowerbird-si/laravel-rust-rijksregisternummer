@@ -49,6 +49,11 @@ id = "rrn.helper.clean.custom_pattern"
 upstream = "clean($value, $formattingCharacters) with any other PCRE pattern"
 status = "diverged"
 core = false
+tests = [
+  "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::clean_matches_php",
+  "conformance/fixtures/clean.json#clean-custom-pattern",
+  "conformance/fixtures/clean.json#clean-malformed-pattern",
+]
 reason = "PHP takes any regular expression and warns on a malformed one; the port takes a typed CleanMode (Separators or NonDigits), PHP's two documented patterns."
 
 [[ability]]
@@ -132,7 +137,7 @@ tests = [
   "conformance/fixtures/create.json#create-year-2199",
   "conformance/fixtures/create.json#create-birthday-garbage",
 ]
-reason = "PHP's helper returns a string for every birthday it can read characters from, also one that its own isValid() rejects or that reads with another century, and throws only for an unknown type; the port returns typed errors (InvalidDateFormat, InvalidDate, SequenceOutOfRange, YearOutOfRange) and makes the type an enum."
+reason = "PHP's helper reads the year, month and day at fixed positions of the birthday string and checks no format, so it returns a string for an empty birthday or one that is not a date, also one that its own isValid() rejects or that reads with another century, and throws only for an unknown type; the port takes a Birthday, so a string that is not a date fails in SimpleDate::from_iso with InvalidDateFormat, create returns InvalidDate, SequenceOutOfRange or YearOutOfRange, and the type is an enum."
 
 [[ability]]
 id = "rrn.helper.get_birthday"

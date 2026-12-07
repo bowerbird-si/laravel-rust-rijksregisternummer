@@ -2,6 +2,11 @@
 //!
 //! Every fixture entry is self-contained: `{ id, input, out }`. Where the port differs from PHP on
 //! purpose, the test asserts PHP's recorded outcome and the port's documented one.
+//!
+//! Two rules hold throughout. A test never builds a `Birthday` from a date that has passed or from an
+//! unknown year (decision 2): such numbers are raw in the fixtures and have no create case, and
+//! [`birthday_from_fixture`] fails if one arrives anyway. And a failure never prints a value: fixtures
+//! hold register numbers and CI logs are public, so assertions name the case and the field only.
 
 #![allow(clippy::expect_used)]
 
@@ -15,6 +20,13 @@ use serde_json::Value;
 const PHP_DEFAULT_PATTERN: &str = "/[\\.\\-\\ ]/";
 const FALLEN: &str = "SetBased\\Exception\\FallenException";
 const UNEXPECTED_VALUE: &str = "UnexpectedValueException";
+
+/// Compares two values without printing them.
+macro_rules! assert_same {
+    ($left:expr, $right:expr, $($arg:tt)*) => {
+        assert!($left == $right, $($arg)*)
+    };
+}
 
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("..")
@@ -46,13 +58,43 @@ fn fixtures(group: &str) -> Vec<(String, Value, Value)> {
 fn php_value<'a>(out: &'a Value, id: &str) -> &'a str {
     out["value"]
         .as_str()
-        .unwrap_or_else(|| panic!("case {id}: PHP returned {out}"))
+        .unwrap_or_else(|| panic!("case {id}: PHP returned no value"))
 }
 
-/// Reads a birthday the way PHP's `create()` reads one: `YYYY-MM-DD`.
+/// Whether a port must never build this birthday. A number made from a date that has passed, or from an
+/// unknown year (month `00` with year digits `00`), is unassignable only because of its sequence number.
+fn passed_or_unknown(year: u16, month: u8, day: u8) -> bool {
+    if month == 0 {
+        return year.is_multiple_of(100) || ((1900..=2099).contains(&year) && year < 2090 && day <= 99);
+    }
+    let leap = year.is_multiple_of(4) && !year.is_multiple_of(100) || year.is_multiple_of(400);
+    let days = [
+        31,
+        if leap { 29 } else { 28 },
+        31,
+        30,
+        31,
+        30,
+        31,
+        31,
+        30,
+        31,
+        30,
+        31,
+    ];
+
+    (1..=12).contains(&month)
+        && (1..=days[usize::from(month - 1)]).contains(&day)
+        && (1900..=2099).contains(&year)
+        && year < 2090
+}
+
+/// Reads a birthday the way PHP's `create()` reads one: `YYYY-MM-DD`. Garbage is rejected here, where
+/// PHP reads it as zeros.
 ///
-/// Garbage is rejected here, where PHP reads it as zeros.
-fn birthday_from_php(text: &str) -> Result<Birthday, RrnError> {
+/// A birthday from a date that has passed, or from an unknown year, is never built: the guard fails. Such
+/// numbers are raw in the fixtures and have no create case.
+fn birthday_from_fixture(text: &str) -> Result<Birthday, RrnError> {
     let bytes = text.as_bytes();
     let shaped = bytes.len() == 10
         && bytes[4] == b'-'
@@ -65,8 +107,13 @@ fn birthday_from_php(text: &str) -> Result<Birthday, RrnError> {
         return Err(RrnError::InvalidDateFormat);
     }
     let pair = |start: usize| u16::from((bytes[start] - b'0') * 10 + (bytes[start + 1] - b'0'));
+    let (year, month, day) = (pair(0) * 100 + pair(2), pair(5) as u8, pair(8) as u8);
+    assert!(
+        !passed_or_unknown(year, month, day),
+        "a fixture birthday must not be a date that has passed or an unknown year"
+    );
 
-    Birthday::new(pair(0) * 100 + pair(2), pair(5) as u8, pair(8) as u8)
+    Birthday::new(year, month, day)
 }
 
 fn mode_of(input: &Value) -> CleanMode {
@@ -85,23 +132,22 @@ fn clean_matches_php() {
             "separators" | "non_digits" => {
                 // PHP cleans null to an empty string; Rust has no null, so the empty string stands in.
                 let value = input["value"].as_str().unwrap_or("");
-                assert_eq!(clean(value, mode_of(&input)), php_value(&out, &id), "case {id}");
+                assert_same!(clean(value, mode_of(&input)), php_value(&out, &id), "case {id}");
             }
             // PHP takes any regular expression. The port has the two modes above only.
             _ => match id.as_str() {
                 // A pattern that removes only dots and dashes keeps the spaces `Separators` removes.
                 "clean-custom-pattern" => {
                     let value = input["value"].as_str().expect("value");
-                    assert_eq!(php_value(&out, &id), value, "case {id}");
-                    assert_ne!(
-                        clean(value, CleanMode::Separators),
-                        php_value(&out, &id),
+                    assert_same!(php_value(&out, &id), value, "case {id}");
+                    assert!(
+                        clean(value, CleanMode::Separators) != php_value(&out, &id),
                         "case {id}"
                     );
                 }
                 // A malformed pattern makes PHP warn and clean to an empty string.
                 "clean-malformed-pattern" => {
-                    assert_eq!(php_value(&out, &id), "", "case {id}");
+                    assert_same!(php_value(&out, &id), "", "case {id}");
                     assert_php_warned(&id, &out);
                 }
                 other => panic!("case {other}: give it its own assertion"),
@@ -130,11 +176,11 @@ fn format_matches_php() {
             (None, None) => assert_eq!(format(""), ""),
             // PHP's `$` anchor accepts one trailing newline and drops it; the port returns the input.
             (Some(input), Some(php)) if id == "format-trailing-newline" => {
-                assert_eq!(php, "93.09.17-003.77", "case {id}");
-                assert_eq!(format(input), input, "case {id}");
+                assert_same!(php, "93.09.17-003.77", "case {id}");
+                assert_same!(format(input), input, "case {id}");
             }
-            (Some(input), Some(php)) => assert_eq!(format(input), *php, "case {id}"),
-            _ => panic!("case {id}: unexpected fixture {out}"),
+            (Some(input), Some(php)) => assert_same!(format(input), *php, "case {id}"),
+            _ => panic!("case {id}: unexpected fixture shape"),
         }
         checked += 1;
     }
@@ -160,7 +206,7 @@ fn is_valid_matches_php() {
             assert_eq!(out["value"], true, "case {id}: PHP accepts one LF");
             assert!(!rust, "case {id}: the port is strict");
         } else {
-            assert_eq!(rust, out["value"], "case {id}: {digits:?}");
+            assert_eq!(rust, out["value"].as_bool().expect("a bool"), "case {id}");
         }
         valid += usize::from(rust);
     }
@@ -195,7 +241,15 @@ fn getters_match_php_for_every_valid_number() {
                     "isSelfAssigned": { "value": number.is_self_assigned() },
                     "humanFormat": { "value": number.human_format() },
                 });
-                assert_eq!(actual, out, "case {id}");
+                // Compared getter by getter, so that a failure names the getter and never a value.
+                for (getter, mine) in actual.as_object().expect("an object") {
+                    assert_same!(mine, &out[getter], "case {id}: {getter}");
+                }
+                assert_same!(
+                    out.as_object().map(|o| o.len()),
+                    Some(15),
+                    "case {id}: getter count"
+                );
                 valid += 1;
             }
             Err(error) => match id.as_str() {
@@ -266,17 +320,17 @@ fn create_matches_php_and_rejects_what_php_accepts() {
         }
         let sequence = u16::try_from(sequence).expect("sequence fits in a u16");
 
-        match birthday_from_php(birthday) {
+        match birthday_from_fixture(birthday) {
             Ok(birthday) => match Rijksregisternummer::create(birthday, sequence, kind) {
                 Ok(number) => {
-                    assert_eq!(
+                    assert_same!(
                         number.machine_format(),
                         php_value(&out["helper"], &id),
                         "case {id}"
                     );
-                    assert_eq!(number.human_format(), php_value(&out["object"], &id), "case {id}");
+                    assert_same!(number.human_format(), php_value(&out["object"], &id), "case {id}");
                     let check = compute_check_digits(birthday, sequence, kind).expect("check digits");
-                    assert_eq!(
+                    assert_same!(
                         format!("{check:02}"),
                         php_value(&out["checkDigits"], &id),
                         "case {id}"
@@ -289,11 +343,7 @@ fn create_matches_php_and_rejects_what_php_accepts() {
                     assert_eq!(out["object"]["error"], UNEXPECTED_VALUE, "case {id}");
                     let expected = match id.as_str() {
                         "create-sequence-zero" => RrnError::SequenceOutOfRange { actual: 0 },
-                        "create-sequence-999"
-                        | "create-unknown-year-sequence-999"
-                        | "create-unknown-year-1900-sequence-999" => {
-                            RrnError::SequenceOutOfRange { actual: 999 }
-                        }
+                        "create-sequence-999" => RrnError::SequenceOutOfRange { actual: 999 },
                         "create-sequence-1000" => RrnError::SequenceOutOfRange { actual: 1000 },
                         _ => {
                             let text = input["birthday"].as_str().expect("birthday");
@@ -316,7 +366,7 @@ fn create_matches_php_and_rejects_what_php_accepts() {
             Err(error) => match id.as_str() {
                 // PHP read the birthday that is not a date as year 0, month 0 and day 0, and returned a string.
                 "create-birthday-garbage" | "create-birthday-empty" => {
-                    assert_eq!(php_value(&out["helper"], &id), "00000099968", "case {id}");
+                    assert_same!(php_value(&out["helper"], &id), "00000099968", "case {id}");
                     assert_eq!(out["object"]["error"], UNEXPECTED_VALUE, "case {id}");
                     assert_eq!(error, RrnError::InvalidDateFormat, "case {id}");
                 }
@@ -327,7 +377,7 @@ fn create_matches_php_and_rejects_what_php_accepts() {
                     assert_eq!(out["helper"]["isValid"]["value"], true, "case {id}");
                     let made = php_value(&out["helper"], &id);
                     let object = php_value(&out["object"], &id);
-                    assert_eq!(object.replace(['.', '-'], ""), made, "case {id}: the object");
+                    assert_same!(object.replace(['.', '-'], ""), made, "case {id}: the object");
                     assert_eq!(error, RrnError::YearOutOfRange { actual: 2199 }, "case {id}");
                 }
                 // PHP made a number for a date that does not exist: isValid() rejects it, the object throws.
@@ -336,17 +386,20 @@ fn create_matches_php_and_rejects_what_php_accepts() {
                     assert_eq!(out["object"]["error"], UNEXPECTED_VALUE, "case {id}");
                     assert_eq!(error, RrnError::YearOutOfRange { actual: 1899 }, "case {id}");
                 }
-                // PHP read the thirteenth month and returned a number isValid() throws on.
+                // PHP read the thirteenth month and returned a number isValid() throws on. So does the
+                // object's constructor, with the same exception.
                 "create-invalid-month-13" => {
-                    assert_eq!(php_value(&out["checkDigits"], &id), "62", "case {id}");
+                    assert_same!(php_value(&out["checkDigits"], &id), "62", "case {id}");
                     assert_eq!(out["helper"]["isValid"]["error"], FALLEN, "case {id}");
+                    assert_eq!(out["object"]["error"], FALLEN, "case {id}");
                     assert_eq!(
                         error,
                         RrnError::InvalidDate {
                             year: 1983,
                             month: 13,
                             day: 17
-                        }
+                        },
+                        "case {id}"
                     );
                 }
                 // PHP made a number for a date that does not exist.
@@ -390,7 +443,7 @@ fn constructor_matches_php() {
                     assert_eq!(out["error"], UNEXPECTED_VALUE, "case {id}");
                     let number = Rijksregisternummer::from_machine(value.as_deref().expect("value"))
                         .expect("valid digits");
-                    assert_eq!(number.machine_format(), "93091700377", "case {id}");
+                    assert_same!(number.machine_format(), "93091700377", "case {id}");
                 }
                 // A malformed pattern makes PHP warn and clean to an empty string.
                 "construct-malformed-pattern" => {
@@ -417,19 +470,19 @@ fn constructor_matches_php() {
         if id == "construct-trailing-newline" {
             // PHP's `$` anchor lets the newline through: machineFormat() keeps it. The port rejects it.
             let php = out["value"].as_object().expect("PHP built the object");
-            assert_eq!(php["machineFormat"], "93091700377\n", "case {id}");
-            assert_eq!(php["humanFormat"], "93.09.17-003.77", "case {id}");
+            assert_same!(php["machineFormat"], "93091700377\n", "case {id}");
+            assert_same!(php["humanFormat"], "93.09.17-003.77", "case {id}");
             assert_eq!(rust.unwrap_err(), RrnError::InvalidCharacters, "case {id}");
         } else {
             match (rust, out.get("value")) {
                 (Ok(number), Some(php)) => {
-                    assert_eq!(number.machine_format(), php["machineFormat"], "case {id}");
-                    assert_eq!(number.human_format(), php["humanFormat"], "case {id}");
-                    assert_eq!(number.human_format(), php["toString"], "case {id}");
+                    assert_same!(number.machine_format(), php["machineFormat"], "case {id}");
+                    assert_same!(number.human_format(), php["humanFormat"], "case {id}");
+                    assert_same!(number.human_format(), php["toString"], "case {id}");
                     built += 1;
                 }
-                (Ok(number), None) => panic!("case {id}: PHP failed with {out}, the port made {number}"),
-                (Err(error), Some(php)) => panic!("case {id}: PHP made {php}, the port failed: {error}"),
+                (Ok(_), None) => panic!("case {id}: PHP failed and the port made a number"),
+                (Err(_), Some(_)) => panic!("case {id}: PHP made a number and the port failed"),
                 (Err(error), None) => {
                     if id != "construct-impossible-month" {
                         assert_eq!(out["error"], UNEXPECTED_VALUE, "case {id}");

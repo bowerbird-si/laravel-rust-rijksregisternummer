@@ -39,6 +39,11 @@ foreach (glob($casesDir . '/*.json') ?: [] as $file) {
         // A case with "each" runs once per spec number whose isValid() result is that category.
         if (isset($case['each'])) {
             foreach ($registry['numbers'] as $key => $entry) {
+                // A raw number is never made from its birthday by a test: a port does not build a Birthday
+                // from a date that has passed or from an unknown year (decision 2). PHP still makes it.
+                if ($case['fn'] === 'create' && is_raw($entry['birthday'])) {
+                    continue;
+                }
                 if ($case['each'] === 'all' || $entry['isValid'] === $case['each']) {
                     $reference = $case['fn'] === 'create' ? ['$spec' => $key] : ['$number' => $key];
                     $entries[] = emit($case, str_replace('*', $key, $case['id']), $reference, $registry);
@@ -131,8 +136,10 @@ function spec(): array
         'invalid-date-feb-30' => ['2004-02-30', 1, $rrn, 'invalid'],
         'invalid-date-feb-29' => ['2001-02-29', 1, $rrn, 'invalid'],
         'invalid-date-april-31' => ['2004-04-31', 1, $rrn, 'invalid'],
-        'sequence-zero' => ['1983-09-17', 0, $rrn, 'invalid'],
-        'sequence-999' => ['1983-09-17', 999, $rrn, 'invalid'],
+        'sequence-zero' => ['2095-09-17', 0, $rrn, 'invalid'],
+        'sequence-999' => ['2095-09-17', 999, $rrn, 'invalid'],
+        // The same on the 1900 base: raw digits for the getters, which no port builds from this passed date.
+        'sequence-999-1900' => ['1983-09-17', 999, $rrn, 'invalid'],
         // An unknown birth year, which only exists in series the register is assigning: shown with a sequence it never assigns.
         'unknown-year-sequence-999' => ['2000-00-99', 999, $rrn, 'invalid'],
         // The same on the 1900 base.
@@ -148,6 +155,27 @@ function spec(): array
     ];
 }
 
+/**
+ * Whether a port must never build this birthday into a number. A number made from a date that has passed,
+ * or from an unknown birth year, is unassignable only because of its sequence number. So it is kept as raw
+ * digits: a test reads getters on it past its constructors, and never calls create() with it.
+ */
+function is_raw(string $birthday): bool
+{
+    // Not a date: no port can build a Birthday from it.
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $birthday)) {
+        return false;
+    }
+    // An unknown birth year: the year digits of the number are 00 and the month is 00.
+    if (substr($birthday, 2, 2) === '00' && (int)substr($birthday, 5, 2) === 0) {
+        return true;
+    }
+    $year = (int)substr($birthday, 0, 4);
+
+    // A calendar date that has passed.
+    return $year < 2090 && checkdate((int)substr($birthday, 5, 2), (int)substr($birthday, 8, 2), $year);
+}
+
 /** @return array{numbers: array<string, array>, derived: array<string, array>} */
 function registry(): array
 {
@@ -157,7 +185,7 @@ function registry(): array
         $isValid = attempt(fn() => H::isValid($value));
         $actual = !$isValid['ok'] ? 'throws' : ($isValid['value'] ? 'valid' : 'invalid');
         if ($actual !== $expected) {
-            throw new RuntimeException("$key: expected isValid() to be $expected, got $actual for $value");
+            throw new RuntimeException("$key: expected isValid() to be $expected, got $actual");
         }
         $numbers[$key] = [
             'value' => $value,

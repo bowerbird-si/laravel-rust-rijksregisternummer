@@ -1,7 +1,7 @@
 {
     "generated_by": {
         "generator": "conformance/php/generate.php",
-        "php": "8.4.27",
+        "php": "8.5.12",
         "packages": {
             "setbased/exception": "2.6.0",
             "setbased/rijksregisternummer": "1.6.1"
@@ -1138,17 +1138,17 @@
         },
         {
             "id": "inspect-sequence-zero",
-            "input": "83091700035",
+            "input": "95091700025",
             "out": {
-                "machineFormat": "83091700035",
+                "machineFormat": "95091700025",
                 "isValid": {
                     "value": false
                 },
                 "birthday": {
-                    "value": "1983-09-17"
+                    "value": "2095-09-17"
                 },
                 "birthYear": {
-                    "value": 1983
+                    "value": 2095
                 },
                 "birthMonth": {
                     "value": 9
@@ -1157,7 +1157,7 @@
                     "value": 17
                 },
                 "checkDigits": {
-                    "value": 35
+                    "value": 25
                 },
                 "gender": {
                     "value": "F"
@@ -1181,12 +1181,61 @@
                     "value": false
                 },
                 "humanFormat": {
-                    "value": "83.09.17-000.35"
+                    "value": "95.09.17-000.25"
                 }
             }
         },
         {
             "id": "inspect-sequence-999",
+            "input": "95091799993",
+            "out": {
+                "machineFormat": "95091799993",
+                "isValid": {
+                    "value": false
+                },
+                "birthday": {
+                    "value": "2095-09-17"
+                },
+                "birthYear": {
+                    "value": 2095
+                },
+                "birthMonth": {
+                    "value": 9
+                },
+                "birthDayOfMonth": {
+                    "value": 17
+                },
+                "checkDigits": {
+                    "value": 93
+                },
+                "gender": {
+                    "value": "M"
+                },
+                "sequenceNumber": {
+                    "value": 999
+                },
+                "type": {
+                    "value": 1
+                },
+                "isBis": {
+                    "value": false
+                },
+                "isKnownBirthday": {
+                    "value": true
+                },
+                "isRijksregisternummer": {
+                    "value": true
+                },
+                "isSelfAssigned": {
+                    "value": false
+                },
+                "humanFormat": {
+                    "value": "95.09.17-999.93"
+                }
+            }
+        },
+        {
+            "id": "inspect-sequence-999-1900",
             "input": "83091799906",
             "out": {
                 "machineFormat": "83091799906",

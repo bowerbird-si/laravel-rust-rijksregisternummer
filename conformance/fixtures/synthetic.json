@@ -1,7 +1,7 @@
 {
     "generated_by": {
         "generator": "conformance/php/generate.php",
-        "php": "8.4.27",
+        "php": "8.5.12",
         "packages": {
             "setbased/exception": "2.6.0",
             "setbased/rijksregisternummer": "1.6.1"
@@ -163,13 +163,20 @@
             "isValid": "invalid"
         },
         "sequence-zero": {
-            "value": "83091700035",
-            "birthday": "1983-09-17",
+            "value": "95091700025",
+            "birthday": "2095-09-17",
             "sequence": 0,
             "type": 1,
             "isValid": "invalid"
         },
         "sequence-999": {
+            "value": "95091799993",
+            "birthday": "2095-09-17",
+            "sequence": 999,
+            "type": 1,
+            "isValid": "invalid"
+        },
+        "sequence-999-1900": {
             "value": "83091799906",
             "birthday": "1983-09-17",
             "sequence": 999,
@@ -303,7 +310,7 @@
         "case-create-sequence-1000": {
             "of": "the input of case create-sequence-1000",
             "how": "PHP create() output for a made-up case input",
-            "value": "830917100005"
+            "value": "950917100092"
         }
     }
 }

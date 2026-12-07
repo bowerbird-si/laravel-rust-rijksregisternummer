@@ -140,7 +140,10 @@ fn main() -> Result<(), RrnError> {
 directly: `Birthday::Date(SimpleDate::from_iso("2093-09-17")?)`, `Birthday::MonthUnknown { year, day }`
 and `Birthday::YearUnknown { day }`.
 
-PHP's helper `create()` returns a string for every birthday it can read characters from. The port returns an error where that string is not a valid number, and where the year is outside 1900–2099:
+PHP's helper `create()` reads the year, month and day at fixed positions of the birthday string and checks
+no format, so it returns a string for every input, an empty birthday included. The port takes a `Birthday`:
+a string that is not a `YYYY-MM-DD` date fails in `SimpleDate::from_iso` with `InvalidDateFormat`, and
+`create` returns an error where PHP's string is not a valid number and where the year is outside 1900–2099:
 
 | Input | Error |
 | --- | --- |

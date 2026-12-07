@@ -336,9 +336,13 @@ impl Rijksregisternummer {
 
     /// Creates a number from a birthday, a sequence number and a kind (PHP's `create()`).
     ///
-    /// PHP has two `create()` methods. The helper returns a string for every birthday it can read
-    /// characters from, also one that [`is_valid`] rejects or that reads with another century. The object
-    /// gives that string to its constructor, which throws. This returns an error in each of those cases.
+    /// PHP has two `create()` methods. The helper reads the year, month and day at fixed positions of the
+    /// birthday string and checks no format, so it returns a string for an empty birthday or one that is
+    /// not a date, for one that [`is_valid`] rejects, and for one that reads with another century. PHP's
+    /// object `create()` gives that string to its constructor, which throws when [`is_valid`] is false or
+    /// throws. A year outside 1900–2099 is no error in PHP: the number gets the third and fourth character
+    /// of the birthday as year digits. This takes a [`Birthday`] and returns an error in each of those
+    /// cases.
     ///
     /// # Errors
     ///

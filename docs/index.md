@@ -9,7 +9,7 @@ A national register number has 11 digits, written `yy.mm.dd-nnn.cc`:
 | `yy` | The last two digits of the year of birth |
 | `mm` | The month of birth plus an offset that encodes the kind of number |
 | `dd` | The day of birth |
-| `nnn` | A sequence number from 1 to 998: odd for men and even for women, except in a bisnummer with unknown gender |
+| `nnn` | A sequence number from 1 to 998: odd for men and even for women |
 | `cc` | Two check digits: 97 minus the remainder of the first nine digits divided by 97 |
 
 For people born in 2000 or later, the check digits are computed with a 2 in front of the nine digits;
@@ -20,10 +20,19 @@ that is how a number tells 1983 from 2083. The encoded month gives the kind:
 | 0–12 | Rijksregisternummer | `Kind::Rijksregisternummer` | `TYPE_RIJKSREGISTERNUMMER` (1) |
 | 20–32 | Bisnummer, gender unknown | `Kind::BisUnknownGender` | `TYPE_BISNUMMER_UNKNOWN_GENDER` (2) |
 | 40–52 | Bisnummer, gender known | `Kind::BisKnownGender` | `TYPE_BISNUMMER_KNOWN_GENDER` (4) |
-| 60–72 | Self-assigned number | `Kind::SelfAssigned` | `TYPE_SELF_ASSIGNED` (5) |
+| 60–72 | Self-assigned number (PHP's name) | `Kind::SelfAssigned` | `TYPE_SELF_ASSIGNED` (5) |
 
 A month of 0 (or 20, 40, 60) means the month of birth is unknown; a year of `00` with an unknown month
 means the year is unknown too.
+
+What PHP accepts is wider than what the register issues, and narrower in one place. The register gives a
+bisnummer with unknown gender an odd counter only; PHP accepts an even one too. The register uses day
+codes above 31 for a person whose birth date is unknown; PHP rejects them as dates that do not exist. And
+the KSZ calls a number whose month is above 60 a TER number, whose date digits are the date of creation
+([register formats](https://www.ksz-bcss.fgov.be/nl/project/rijksregisterksz-registers),
+[integration I605](https://www.ksz-bcss.fgov.be/sites/default/files/assets/diensten_en_support/documentatie/dd80202.pdf)).
+The port follows PHP in all three: `birthday()` and `birth_year()` of a number in the last band return
+that date as if it were a birth date.
 
 The crate gives you a `Rijksregisternummer` type that is always valid, functions to clean, format and
 check strings, `create()` to make a new number, and a `RijksregisternummerRule` for Laravel for Rust
