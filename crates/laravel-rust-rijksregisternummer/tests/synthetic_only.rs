@@ -38,6 +38,7 @@ use std::process::Command;
 
 use laravel_rust_rijksregisternummer::{Birthday, Kind, Rijksregisternummer, RrnError, is_valid};
 use serde_json::Value;
+use unicode_general_category::{GeneralCategory, get_general_category};
 
 const SYNTHETIC: &str = "conformance/fixtures/synthetic.json";
 
@@ -528,13 +529,30 @@ struct Files {
 /// not allowed there. A message names a file and a line, with every digit of the path replaced, and never
 /// the digits of what it found.
 ///
-/// A tracked file is opened through the raw bytes of its path, so a name that is not UTF-8 is read like
-/// any other. A tracked file that is not UTF-8 text must be gone, be a symlink, or be listed in
-/// [`BINARY_FILES`]; anything else fails, so no file is skipped without being read. Returns the files
-/// that were read.
+/// Three texts are read for a number: a file's name, the target of a link, and a file's contents. A file
+/// is opened through the raw bytes of its path, so a name that is not UTF-8 is read like any other. The
+/// target of a link Git tracks is read from the index: that target is what Git stores, and a link that
+/// points nowhere still carries it. A tracked file that is not UTF-8 text must be gone, be a symlink, or
+/// be listed in [`BINARY_FILES`]; anything else fails, so no file is skipped without being read. Returns
+/// the files that were read.
 fn scan(root: &Path, registered: &Registered) -> Vec<PathBuf> {
     let files = source_files(root);
     let shown = |path: &Path| masked(&path.strip_prefix(root).unwrap_or(path).display().to_string());
+    // Fails on the first number in `text` that the registry does not list. `place` says where the text is.
+    let check = |path: &Path, place: &str, text: &str| {
+        let shapes: Vec<_> = unregistered(text, registered)
+            .into_iter()
+            .chain(unregistered(&decoded(text), registered))
+            .collect();
+        if let Some((line, shape)) = shapes.first() {
+            panic!(
+                "{}:{line}: {shape} in {place}; conformance/fixtures/synthetic.json does not list it, \
+                 and every register number must come from a made-up input",
+                shown(path)
+            );
+        }
+    };
+    let links = git_link_targets(root);
     let mut read = Vec::new();
     for (path, tracked) in files
         .tracked
@@ -542,18 +560,19 @@ fn scan(root: &Path, registered: &Registered) -> Vec<PathBuf> {
         .map(|path| (path, true))
         .chain(files.fresh.iter().map(|path| (path, false)))
     {
-        // A file's name can hold a number, written with escapes like any text. In lossy text a byte that
-        // is not UTF-8 becomes a replacement character, and a digit stays a digit.
-        let name = path.to_string_lossy();
-        let in_name: Vec<_> = unregistered(&name, registered)
-            .into_iter()
-            .chain(unregistered(&decoded(&name), registered))
+        check(path, "a file name", &path.to_string_lossy());
+        // The target of a link: from the index when Git tracks it, otherwise from the checkout.
+        let from_index: Vec<&[u8]> = links
+            .iter()
+            .filter(|(link, _)| link == path)
+            .map(|(_, target)| target.as_slice())
             .collect();
-        if let Some((line, shape)) = in_name.first() {
-            panic!(
-                "{}:{line}: {shape} in a file name that the registry does not list",
-                shown(path)
-            );
+        for target in &from_index {
+            check(path, "the target of a link", &String::from_utf8_lossy(target));
+        }
+        let from_checkout = from_index.is_empty().then(|| fs::read_link(path).ok()).flatten();
+        if let Some(target) = from_checkout {
+            check(path, "the target of a link", &target.to_string_lossy());
         }
         let Ok(text) = fs::read_to_string(path) else {
             // A tracked file that is not UTF-8 text has to be listed as binary, because the scan cannot
@@ -572,17 +591,7 @@ fn scan(root: &Path, registered: &Registered) -> Vec<PathBuf> {
             continue;
         };
         read.push(path.clone());
-        let shapes: Vec<_> = unregistered(&text, registered)
-            .into_iter()
-            .chain(unregistered(&decoded(&text), registered))
-            .collect();
-        if let Some((line, shape)) = shapes.first() {
-            panic!(
-                "{}:{line}: {shape} that conformance/fixtures/synthetic.json does not list; every \
-                 register number must come from a made-up input",
-                shown(path)
-            );
-        }
+        check(path, "a file", &text);
         if let Some((line, shape)) = past_birthdays(&text).first() {
             panic!(
                 "{}:{line}: {shape}; a test or a doc may only build a Birthday from a year from 2090 on, \
@@ -738,12 +747,41 @@ fn a_tracked_file_whose_name_is_not_utf8_is_read() {
         source_files(&scratch.0).tracked.contains(&path),
         "the file is not listed for the scan"
     );
-    assert_eq!(scan(&scratch.0, &registered), vec![path.clone()]);
+    assert!(
+        scan(&scratch.0, &registered) == [path.clone()],
+        "the file was not read"
+    );
 
     fs::write(&path, format!("x {} y", stranger())).expect("write the file");
     let message = panic_message(|| scan(&scratch.0, &registered));
-    assert!(message.contains("notes-"), "{message}");
-    assert!(!message.contains(&stranger()), "{message}");
+    assert!(message.contains("notes-"), "the message does not name the file");
+    assert!(!message.contains(&stranger()), "the message shows the number");
+}
+
+#[test]
+#[cfg(unix)]
+fn the_target_of_a_link_is_read() {
+    let registered = registered(&load(SYNTHETIC));
+    let scratch = Scratch::git_repo("dangling-link");
+    // A link that points nowhere. Git stores its target, and the target holds a number.
+    std::os::unix::fs::symlink(stranger(), scratch.0.join("dangling.md")).expect("create the link");
+
+    // A link Git does not track: its target is read from the checkout.
+    let message = panic_message(|| scan(&scratch.0, &registered));
+    assert!(
+        message.contains("the target of a link;"),
+        "the message does not name the target of the link"
+    );
+    assert!(!message.contains(&stranger()), "the message shows the number");
+
+    // A link Git tracks: its target is read from the index.
+    scratch.git(&["add", "-A"]);
+    let message = panic_message(|| scan(&scratch.0, &registered));
+    assert!(
+        message.contains("the target of a link;"),
+        "the message does not name the target of the tracked link"
+    );
+    assert!(!message.contains(&stranger()), "the message shows the number");
 }
 
 #[test]
@@ -759,10 +797,10 @@ fn every_failure_message_shows_the_path_with_its_digits_replaced() {
     let message = panic_message(|| scan(&scratch.0, &registered));
     assert!(
         message.starts_with(&masked(&format!("docs/{MADE_UP}/x.md"))),
-        "{message}"
+        "the message does not start with the masked path"
     );
-    assert!(!message.contains(MADE_UP), "{message}");
-    assert!(!message.contains(&stranger()), "{message}");
+    assert!(!message.contains(MADE_UP), "the message shows a listed number");
+    assert!(!message.contains(&stranger()), "the message shows the number");
 }
 
 #[test]
@@ -775,10 +813,10 @@ fn a_file_name_written_with_escapes_is_read_decoded() {
 
     let message = panic_message(|| scan(&scratch.0, &registered));
     assert!(
-        message.contains("in a file name that the registry does not list"),
-        "{message}"
+        message.contains("in a file name;"),
+        "the message does not name the file's name"
     );
-    assert!(!message.contains(&stranger()), "{message}");
+    assert!(!message.contains(&stranger()), "the message shows the number");
 }
 
 /// The parts of a date, without check digits, to read a date as the rule does.
@@ -991,6 +1029,10 @@ fn the_scanner_reads_digits_of_every_script() {
         .collect();
     assert_eq!(shapes(&mixed), vec![(1, MADE_UP.to_owned())]);
     assert_eq!(shapes(MADE_UP), vec![(1, MADE_UP.to_owned())]);
+    // A script that a later Unicode version added. The table comes from `unicode-general-category`, so
+    // it follows that version and not a list typed here.
+    let sunuwar = |digits: &str| -> String { digits.chars().map(|digit| script(0x11BF0, digit)).collect() };
+    assert_eq!(shapes(&sunuwar(MADE_UP)), vec![(1, MADE_UP.to_owned())]);
 }
 
 #[test]
@@ -1037,6 +1079,13 @@ fn the_scanner_decodes_escaped_digits() {
         .map(|byte| format!("\\u{{0_{byte:02x}}}"))
         .collect();
     assert_eq!(shapes(&decoded(&underscored)), vec![(1, MADE_UP.to_owned())]);
+    // An escaped number with a wrong checksum is still a run of 11 digits: an escape leaves nothing
+    // between the digits.
+    let escaped_wrong: String = WRONG_CHECK.bytes().map(|byte| format!("\\x{byte:02x}")).collect();
+    assert_eq!(
+        shapes(&decoded(&escaped_wrong)),
+        vec![(1, WRONG_CHECK.to_owned())]
+    );
     // Decoding keeps the lines.
     assert_eq!(
         shapes(&decoded(&format!("first\n{escaped}"))),
@@ -1106,6 +1155,10 @@ fn no_birthday_is_built_from_a_passed_date() {
         // A line break before the parenthesis, and a year in hexadecimal.
         format!("Birthday::new (\n    {before},\n    9,\n    17\n)"),
         format!("Birthday::new(0x{:x}, 9, 17)", before),
+        // A line break before the parenthesis of `Birthday::Date`, and a type suffix on the year.
+        format!("Birthday::Date (\n    SimpleDate::new({}, 2, 29)\n)", 2000),
+        format!("Birthday::new({before}u16, 9, 17)"),
+        format!("Birthday::new(0x{:x}_u16, 9, 17)", before),
     ] {
         assert_eq!(
             past_birthdays(&text),
@@ -1184,7 +1237,7 @@ fn usable(year: i64, month: i64, day: i64) -> Option<&'static str> {
 fn past_birthdays(text: &str) -> Vec<(usize, &'static str)> {
     const CONSTRUCTIONS: [(&[u8], u8); 6] = [
         (b"Birthday::new", 0),
-        (b"Birthday::Date(", 1),
+        (b"Birthday::Date", 1),
         (b"Birthday::MonthUnknown", 2),
         (b"Birthday::YearUnknown", 3),
         (b"Birthday::from_str", 4),
@@ -1200,7 +1253,7 @@ fn past_birthdays(text: &str) -> Vec<(usize, &'static str)> {
                 0 => after_whitespace(bytes, from, b'(')
                     .and_then(|at| three_ints(&bytes[at + 1..]))
                     .and_then(|[year, month, day]| usable(year, month, day)),
-                1 => date_of(&bytes[from..]),
+                1 => after_whitespace(bytes, from, b'(').and_then(|at| date_of(&bytes[at + 1..])),
                 2 => int_field(&bytes[from..], b"year")
                     .and_then(|year| int_field(&bytes[from..], b"day").and_then(|day| usable(year, 0, day))),
                 3 => int_field(&bytes[from..], b"day").and_then(|day| usable(0, 0, day)),
@@ -1236,8 +1289,13 @@ fn after_whitespace(bytes: &[u8], from: usize, open: u8) -> Option<usize> {
     (rest.get(skipped) == Some(&open)).then_some(from + skipped)
 }
 
+/// The type suffixes a Rust integer literal may end with.
+const INT_SUFFIXES: &[&[u8]] = &[
+    b"u8", b"u16", b"u32", b"u64", b"u128", b"usize", b"i8", b"i16", b"i32", b"i64", b"i128", b"isize",
+];
+
 /// The Rust integer literal at the start of `bytes` and its length in bytes: an optional minus sign, a
-/// radix prefix (`0x`, `0o`, `0b`) and digits, with underscores allowed as in Rust.
+/// radix prefix (`0x`, `0o`, `0b`), digits and a type suffix, with underscores allowed as in Rust.
 fn int_literal(bytes: &[u8]) -> Option<(i64, usize)> {
     let (negative, rest) = match bytes.strip_prefix(b"-") {
         Some(rest) => (true, rest),
@@ -1251,15 +1309,31 @@ fn int_literal(bytes: &[u8]) -> Option<(i64, usize)> {
     };
     let end = digits
         .iter()
-        .position(|byte| !byte.is_ascii_alphanumeric() && *byte != b'_')
+        .position(|byte| !(*byte as char).is_digit(radix) && *byte != b'_')
         .unwrap_or(digits.len());
+    // A type suffix may follow the digits, as in `2091u16` or `0x7d1_u32`. A trailing underscore may
+    // stand before it, or alone.
+    let after_digits = &digits[end..];
+    let tail = if after_digits.is_empty() || after_digits == b"_" {
+        &after_digits[after_digits.len()..]
+    } else {
+        let after = after_digits.strip_prefix(b"_").unwrap_or(after_digits);
+        INT_SUFFIXES
+            .iter()
+            .find_map(|name| after.strip_prefix(*name))
+            .unwrap_or(after_digits)
+    };
+    // The literal ends where another character of a name begins.
+    if tail
+        .first()
+        .is_some_and(|byte| byte.is_ascii_alphanumeric() || *byte == b'_')
+    {
+        return None;
+    }
     let text = String::from_utf8_lossy(&digits[..end]).replace('_', "");
     let number = i64::from_str_radix(&text, radix).ok()?;
 
-    Some((
-        if negative { -number } else { number },
-        bytes.len() - digits.len() + end,
-    ))
+    Some((if negative { -number } else { number }, bytes.len() - tail.len()))
 }
 
 /// The three integer literals at the start of `bytes`, as in `(2091, 9, 17)`, each a Rust integer literal.
@@ -1298,6 +1372,7 @@ fn int_field(bytes: &[u8], name: &[u8]) -> Option<i64> {
 /// The date of a `SimpleDate` at the start of `bytes`: `SimpleDate::new(2000, 2, 29)` or
 /// `SimpleDate::from_iso("2000-02-29")`.
 fn date_of(after: &[u8]) -> Option<&'static str> {
+    let after = after.trim_ascii_start();
     if let Some(rest) = after.strip_prefix(b"SimpleDate::new") {
         return after_whitespace(rest, 0, b'(')
             .and_then(|at| three_ints(&rest[at + 1..]))
@@ -1386,26 +1461,21 @@ fn literals(text: &str) -> Vec<(usize, &'static str, String)> {
     found
 }
 
-/// The code points where a Unicode block of ten decimal digits starts (zero to nine).
-const DECIMAL_ZEROES: &[u32] = &[
-    0x0030, 0x0660, 0x06F0, 0x07C0, 0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66,
-    0x0DE6, 0x0E50, 0x0ED0, 0x0F20, 0x1040, 0x1090, 0x17E0, 0x1810, 0x1946, 0x19D0, 0x1A80, 0x1A90, 0x1B50,
-    0x1BB0, 0x1C40, 0x1C50, 0xA620, 0xA8D0, 0xA900, 0xA9D0, 0xA9F0, 0xAA50, 0xABF0, 0xFF10, 0x104A0, 0x10D30,
-    0x11066, 0x110F0, 0x11136, 0x111D0, 0x112F0, 0x11450, 0x114D0, 0x11650, 0x116C0, 0x11730, 0x118E0,
-    0x11950, 0x11C50, 0x11D50, 0x11DA0, 0x11F50, 0x16A60, 0x16AC0, 0x16B50, 0x1D7CE, 0x1D7D8, 0x1D7E2,
-    0x1D7EC, 0x1D7F6, 0x1E140, 0x1E2F0, 0x1E4F0, 0x1E950, 0x1FBF0,
-];
-
-/// The ASCII digit with the same value as a decimal digit of any script.
+/// The ASCII digit with the same value as a decimal digit of any script. `unicode-general-category`
+/// decides what a decimal digit is, from the Unicode version it is built on.
 fn ascii_digit(character: char) -> Option<char> {
-    let index = DECIMAL_ZEROES
-        .partition_point(|&zero| zero <= character as u32)
-        .checked_sub(1)?;
-    let digit = (character as u32)
-        .checked_sub(DECIMAL_ZEROES[index])
-        .filter(|digit| *digit <= 9)?;
+    if get_general_category(character) != GeneralCategory::DecimalNumber {
+        return None;
+    }
+    // Decimal digits come in runs of ten that start at the zero.
+    let mut zero = character as u32;
+    while char::from_u32(zero - 1)
+        .is_some_and(|previous| get_general_category(previous) == GeneralCategory::DecimalNumber)
+    {
+        zero -= 1;
+    }
 
-    char::from_digit(digit, 10)
+    char::from_digit(character as u32 - zero, 10)
 }
 
 /// `text` with every decimal digit, of any script, replaced by the ASCII digit with the same value.
@@ -1573,9 +1643,9 @@ fn fold(text: &str) -> Vec<u8> {
 
 /// `text` with the escapes that can write a digit decoded: `\xNN`, `\uNNNN`, `\u{NNNN}` with underscores
 /// allowed as in Rust, an octal `\NNN`, and a percent-encoded `%NN`. Percent escapes that follow each
-/// other are read together, so they can write a character of several bytes. The result has as many bytes
-/// as `text`: a decoded character that is not a decimal digit becomes spaces, and so does what is left
-/// of an escape, so the digits of an escaped number stand together and the lines stay where they are.
+/// other are read together, so they can write a character of several bytes. A decoded character that is
+/// not a decimal digit becomes a space. An escape leaves nothing else behind, so the digits of an
+/// escaped number stand together as they do in the source, and the lines stay where they are.
 fn decoded(text: &str) -> String {
     let bytes = text.as_bytes();
     let hex = |at: usize| bytes.get(at).and_then(|byte| (*byte as char).to_digit(16));
@@ -1653,18 +1723,16 @@ fn decoded(text: &str) -> String {
                     }
                     Err(_) => out.extend(std::iter::repeat_n(b' ', raw.len())),
                 }
-                out.resize(end, b' ');
                 index = end;
                 continue;
             }
         }
         let (character, length) = escape(index);
         match character {
-            // A digit stays, in any script; what is left of the escape becomes spaces.
+            // A digit stays, in any script; an escape leaves nothing else behind.
             Some(character) if is_decimal_digit(character) => {
                 let mut buffer = [0; 4];
                 out.extend_from_slice(character.encode_utf8(&mut buffer).as_bytes());
-                out.resize(index + length, b' ');
                 index += length;
             }
             Some(_) => {
@@ -1710,26 +1778,57 @@ fn source_files(root: &Path) -> Files {
 /// name as Git prints them. A name that is not UTF-8 is never converted with replacement characters: it
 /// has to be opened, and a converted path would not be.
 fn git_paths(root: &Path, args: &[&str]) -> Vec<PathBuf> {
-    let output = Command::new("git")
-        .current_dir(root)
-        .args(["ls-files", "-z"])
-        .args(args)
-        .output()
-        .unwrap_or_else(|error| panic!("run git in {}: {error}", root.display()));
-    assert!(
-        output.status.success(),
-        "git ls-files {} in {} failed: {}",
-        args.join(" "),
-        root.display(),
-        String::from_utf8_lossy(&output.stderr)
-    );
+    let mut command = vec!["ls-files", "-z"];
+    command.extend(args.iter().copied());
 
-    output
-        .stdout
+    git(root, &command)
         .split(|&byte| byte == 0)
         .filter(|path| !path.is_empty())
         .map(path_from_bytes)
         .collect()
+}
+
+/// The targets of the links Git tracks in `root`, each with its path. The target is read from the index:
+/// that is what Git stores, and a link that points outside the checkout, or nowhere, still carries it.
+fn git_link_targets(root: &Path) -> Vec<(PathBuf, Vec<u8>)> {
+    let mut links = Vec::new();
+    let entries = git(root, &["ls-files", "--cached", "-s", "-z"]);
+    for entry in entries.split(|&byte| byte == 0).filter(|entry| !entry.is_empty()) {
+        let tab = entry
+            .iter()
+            .position(|&byte| byte == b'\t')
+            .unwrap_or_else(|| panic!("git ls-files -s printed an entry without a path"));
+        let (meta, path) = (&entry[..tab], &entry[tab + 1..]);
+        let mut fields = meta.split(|&byte| byte == b' ');
+        let (mode, object) = (fields.next(), fields.next());
+        if mode == Some(b"120000") {
+            let object = std::str::from_utf8(object.expect("an object id")).expect("an object id");
+            links.push((
+                root.join(path_from_bytes(path)),
+                git(root, &["cat-file", "-p", object]),
+            ));
+        }
+    }
+
+    links
+}
+
+/// What Git prints for `args` in `root`. A failure names the arguments and the repository with every
+/// digit of its path replaced, and never the output.
+fn git(root: &Path, args: &[&str]) -> Vec<u8> {
+    let output = Command::new("git")
+        .current_dir(root)
+        .args(args)
+        .output()
+        .unwrap_or_else(|error| panic!("run git in {}: {error}", masked(&root.display().to_string())));
+    assert!(
+        output.status.success(),
+        "git {} in {} failed",
+        args.join(" "),
+        masked(&root.display().to_string())
+    );
+
+    output.stdout
 }
 
 /// A path from the bytes of a name. On Unix every sequence of bytes is a name. Elsewhere only UTF-8 is,
