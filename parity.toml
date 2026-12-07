@@ -61,6 +61,7 @@ id = "rrn.helper.format"
 upstream = "RijksregisternummerHelper::format($value)"
 status = "covered"
 core = true
+reason = "Covered for strings. PHP's format(null) returns null; Rust has no null, so the fixture passes an empty string and gets it back. Handle a null before the call."
 tests = [
   "crates/laravel-rust-rijksregisternummer/tests/conformance.rs::format_matches_php",
   "conformance/fixtures/format.json#format-machine-format",
@@ -100,7 +101,7 @@ tests = [
   "conformance/fixtures/format.json#format-trailing-newline",
   "conformance/fixtures/construct.json#construct-trailing-newline",
 ]
-reason = "PHP's regex `$` matches before a final newline, so isValid() accepts it, format() drops it and machineFormat() keeps it; the port is strict everywhere (11 ASCII digits)."
+reason = "PHP's regex `$` matches before a final newline: isValid() accepts it, format() drops it and the constructor's machineFormat() keeps it. In the port, is_valid, from_machine and parse want exactly 11 ASCII digits and refuse it; parse_with(CleanMode::NonDigits) removes it as any other character; format returns it unchanged."
 
 [[ability]]
 id = "rrn.helper.compute_check_digits"
@@ -374,7 +375,7 @@ tests = [
   "conformance/fixtures/create.json#create-year-2199",
   "conformance/fixtures/create.json#create-year-below-1900",
 ]
-reason = "PHP's object create() gives the helper's string to its constructor: UnexpectedValueException when isValid() is false, and FallenException when isValid() throws, for an encoded month outside the four bands or an unknown type. A year outside 1900-2099 is not an error in PHP: the number gets the third and fourth byte of the birthday as year digits and reads as 1900 or 2000 plus those, so 2199 reads as 2099. The port returns InvalidDate, SequenceOutOfRange or YearOutOfRange."
+reason = "PHP's helper create() throws FallenException for an unknown type, before the object's create() runs; computeCheckDigits() throws too. Otherwise PHP's object create() gives the helper's string to its constructor: UnexpectedValueException when PHP's isValid() is false, and FallenException when isValid() throws for an encoded month outside the four bands. A year outside 1900-2099 is not an error in PHP: the number gets the third and fourth byte of the birthday as year digits and reads as 1900 or 2000 plus those, so 2199 reads as 2099. The port returns InvalidDate, SequenceOutOfRange or YearOutOfRange."
 
 [[ability]]
 id = "rrn.object.to_string"

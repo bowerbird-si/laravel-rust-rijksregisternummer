@@ -27,6 +27,9 @@ is the parsed Rust value.
 | `$rrn->machineFormat()` | `number.machine_format()` |
 | PHP throws for an invalid number | `Err(RrnError::…)`, see [Getting started](getting-started.md#errors) |
 
+PHP's `format(null)` returns `null`, and `clean(null)` returns an empty string. Rust has no null: handle
+it before the call. `format("")` and `clean("")` return an empty string.
+
 The getters exist on both PHP classes; the helper versions take the number as their argument.
 
 | PHP | Rust | Returns |
@@ -103,8 +106,10 @@ port's.
   53–59 or 73–99, PHP's `isValid()` throws an exception. `is_valid()` returns `false`, and
   `from_machine()` returns `RrnError::InvalidMonth`.
 - **No trailing newline.** PHP's `$` matches before one final newline, so `isValid()` accepts
-  `"…\n"`, `format()` drops the newline and `machineFormat()` keeps it. The port wants exactly 11 ASCII
-  digits everywhere; trim the input first if it can carry a newline.
+  `"…\n"`, `format()` drops the newline and `machineFormat()` keeps it. In the port `is_valid`,
+  `from_machine` and `parse` want exactly 11 ASCII digits and refuse it; `CleanMode::NonDigits` removes
+  it as any other character; `format` returns it unchanged. Trim the input first if it can carry a
+  newline.
 - **`create()` and `compute_check_digits()` reject bad input.** PHP's helper reads the year, month and day
   at fixed byte offsets of the birthday string and checks no format, so it returns a string for any input,
   an empty birthday included, and throws only for a type that is not one of its four constants. The string

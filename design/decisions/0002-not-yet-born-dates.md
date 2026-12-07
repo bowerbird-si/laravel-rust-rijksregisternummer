@@ -74,9 +74,10 @@ the register assigns.
   year, in the spellings it can read, and scans every tracked file, its name included, for a number the
   registry does not list. The scan is a heuristic backstop, and what it does not read is documented on it.
   A tracked file is opened through the raw bytes of its path, so that a name which is not UTF-8 is read
-  like any other and never skipped. Every failure message names a file and a line with each digit of the
-  path replaced, and never the digits found. The conformance test guards the birthdays it takes from
-  fixture data, which the scan cannot see.
+  like any other and never skipped. The target of a link is read too, from the index, because that is
+  what Git stores. Every failure message names a file and a line with each digit of the path replaced,
+  and never the digits found. The conformance test guards the birthdays it takes from fixture data,
+  which the scan cannot see.
 - The guarantee holds until people are born in the 2090s. The bound is fixed in the test and has to move
   before that year.
 - The Go port follows the same rule and the same fixtures, including the raw numbers and the create cases

@@ -118,7 +118,9 @@ and the port's.
   `RrnError::InvalidMonth`.
 - **No trailing newline** (`rrn.helper.is_valid.trailing_newline`). The `$` at the end of PHP's patterns
   also matches before one final newline, so `isValid()` accepts `"…\n"`, `format()` drops the newline and
-  `machineFormat()` keeps it. The port wants exactly 11 ASCII digits everywhere.
+  `machineFormat()` keeps it. In the port `is_valid`, `from_machine` and `parse` want exactly 11 ASCII
+  digits and refuse it; `CleanMode::NonDigits` removes it as any other character; `format` returns it
+  unchanged. Trim the input first if it can carry a newline.
 - **`create()` and `compute_check_digits()` reject bad input** (`rrn.helper.create.invalid_input`,
   `rrn.object.create.invalid_input`). PHP's helper reads the year, month and day at fixed byte offsets of
   the birthday string and checks no format, so it returns a string for any input, an empty birthday
@@ -166,7 +168,7 @@ Rust equivalent.
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-37 tests · 185 PHP fixtures (counted by `kit readme`)
+38 tests · 185 PHP fixtures (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
