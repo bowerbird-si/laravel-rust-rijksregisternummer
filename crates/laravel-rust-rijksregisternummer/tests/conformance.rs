@@ -42,11 +42,28 @@ const CASE_COUNTS: [(&str, usize); 6] = [
     ("construct", 43),
 ];
 
+/// The getters the `inspect` group records, in order.
+const INSPECT_GETTERS: [&str; 15] = [
+    "birthDayOfMonth",
+    "birthMonth",
+    "birthYear",
+    "birthday",
+    "checkDigits",
+    "gender",
+    "humanFormat",
+    "isBis",
+    "isKnownBirthday",
+    "isRijksregisternummer",
+    "isSelfAssigned",
+    "isValid",
+    "machineFormat",
+    "sequenceNumber",
+    "type",
+];
+
 /// The cases of a fixture group, each `(id, input, out)`, after checking the shape the generator writes.
-/// A case is exactly `{ id, input, out }`; its id starts with the group's name and appears once; its
-/// input is there, written as null when PHP takes none; and its `out` is one recorded outcome, or, for
-/// `create`, exactly `helper`, `object` and `checkDigits`, or, for `inspect`, the value itself under
-/// `machineFormat` and an outcome for every other getter.
+/// A case is exactly `{ id, input, out }`; its id starts with the group's name and appears once; and its
+/// input and `out` have the shape of their group. An input is written out, as null when PHP takes none.
 /// An outcome is `{ value }` or `{ error, message }`, with `warnings` allowed. A failure names the group,
 /// the case and the key, never a value.
 fn fixtures(group: &str) -> Vec<(String, Value, Value)> {
@@ -103,7 +120,43 @@ fn fixtures(group: &str) -> Vec<(String, Value, Value)> {
             entry.get("input").is_some(),
             "case {id}: no input; write null when PHP takes none"
         );
+        let input = &entry["input"];
         let out = &entry["out"];
+        // What each group takes. An input is written out, as null when PHP takes none.
+        match group {
+            "clean" => exact_keys(input, id, "input", &["mode", "value"]),
+            "format" => {
+                assert!(
+                    input.is_string() || input.is_null(),
+                    "case {id}: input is not a string or null"
+                )
+            }
+            "validate" => assert!(input.is_string(), "case {id}: input is not a string"),
+            "inspect" => assert!(
+                input.is_string() || names(input, "input") == ["value"],
+                "case {id}: input is not a string or a value"
+            ),
+            "create" => {
+                let names = names(input, "input");
+                assert!(
+                    names == ["birthday", "sequence"] || names == ["birthday", "sequence", "type"],
+                    "case {id}: input is not a birthday, a sequence and an optional type"
+                );
+                assert!(
+                    input["birthday"].is_string()
+                        && input["sequence"].is_i64()
+                        && input.get("type").is_none_or(Value::is_i64),
+                    "case {id}: the input's fields are not a birthday, a sequence and a type"
+                );
+            }
+            "construct" => assert!(
+                input.is_string()
+                    || names(input, "input") == ["value"]
+                    || names(input, "input") == ["pattern", "value"],
+                "case {id}: input is not a string, a value, or a value and a pattern"
+            ),
+            other => panic!("{other}: no input schema"),
+        }
         if group == "create" {
             assert!(
                 names(out, "out") == ["checkDigits", "helper", "object"],
@@ -123,16 +176,16 @@ fn fixtures(group: &str) -> Vec<(String, Value, Value)> {
                 "case {id}: helper is not one recorded outcome"
             );
         } else if group == "inspect" {
-            let getters = out
-                .as_object()
-                .unwrap_or_else(|| shape(group, "out is not an object"));
-            assert!(!getters.is_empty(), "case {id}: out has no getter");
+            assert!(
+                names(out, "out") == INSPECT_GETTERS,
+                "case {id}: out is not the fifteen getters"
+            );
             // `machineFormat` is the value itself; every other getter is a recorded outcome.
             assert!(
                 out["machineFormat"].is_string(),
                 "case {id}: machineFormat is not a string"
             );
-            for (getter, recorded) in getters {
+            for (getter, recorded) in out.as_object().expect("an object") {
                 if getter != "machineFormat" {
                     outcome(recorded, id, getter);
                 }
@@ -160,6 +213,20 @@ fn outcome(value: &Value, id: &str, at: &str) {
     assert!(
         names == ["error", "message"] || names == ["value"],
         "case {id}: {at} is not one recorded outcome"
+    );
+}
+
+/// Whether `value` is an object with exactly these keys, each written out, a null included.
+fn exact_keys(value: &Value, id: &str, at: &str, keys: &[&str]) {
+    let object = value
+        .as_object()
+        .unwrap_or_else(|| panic!("case {id}: {at} is not an object"));
+    let mut names: Vec<&str> = object.keys().map(String::as_str).collect();
+    names.sort();
+    assert!(
+        names == keys,
+        "case {id}: {at} is not exactly {}",
+        keys.join(", ")
     );
 }
 
@@ -413,9 +480,11 @@ fn create_matches_php_and_rejects_what_php_accepts() {
     let mut made = 0;
     for (id, input, out) in fixtures("create") {
         let birthday = input["birthday"].as_str().expect("birthday");
-        // A type that is not one of the four PHP constants: PHP throws, and the port has no value for it.
+        // A type that is not one of the four PHP constants: the helper throws for it, before the object's
+        // create() runs, and computeCheckDigits() throws too. The port has no value for it.
         let Some(kind) = Kind::from_i64(input["type"].as_i64().unwrap_or(1)) else {
             assert_eq!(out["helper"]["error"], FALLEN, "case {id}");
+            assert_eq!(out["checkDigits"]["error"], FALLEN, "case {id}");
             assert_eq!(out["object"]["error"], FALLEN, "case {id}");
             continue;
         };

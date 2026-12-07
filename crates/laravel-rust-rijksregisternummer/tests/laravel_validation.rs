@@ -77,14 +77,14 @@ async fn rule_rejects_invalid_numbers_with_a_message_naming_the_field() {
         let error = rules.validate(&field(invalid.into())).await.unwrap_err();
         assert!(
             error.to_string().contains(MESSAGE),
-            "unexpected message for {invalid:?}: {error}"
+            "the message does not name the field"
         );
         let person = Person {
             national_register_number: invalid.to_owned(),
         };
         assert!(
             person.validate().await.is_err(),
-            "expected invalid for {invalid:?}"
+            "the rule accepted an invalid number"
         );
     }
 }
