@@ -79,8 +79,9 @@ fn main() -> Result<(), RrnError> {
 
 The PHP package has no Laravel rule. `RijksregisternummerRule` (feature `laravel`, on by default) is new
 in the port; [Getting started](getting-started.md#validate-request-input) shows how to use it and what
-passes. Its message is "This field must be a valid national register number.", the same for every field:
-it names no field, because the name of a field inside a map contains a key that was submitted.
+passes. Its default message is "This field must be a valid national register number.", the same for every
+field: it names no field, because the name of a field inside a map contains a key that was submitted. A
+message attached with `Rule::message` replaces it; keep that one fixed text too.
 
 ## Privacy
 
