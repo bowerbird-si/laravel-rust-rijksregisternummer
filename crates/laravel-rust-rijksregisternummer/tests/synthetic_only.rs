@@ -902,6 +902,14 @@ fn the_scanner_finds_a_form_that_starts_inside_a_run_of_digits() {
     let found = shapes(&format!("x 12{} y", human(MADE_UP)));
     assert!(found.contains(&(1, MADE_UP.to_owned())));
     assert!(found.contains(&(1, format!("2{}", &MADE_UP[..10]))));
+    // After a list ordinal. The ordinal is another token: each form is found where it starts.
+    let listed = format!("1. {}\n2. {}", human(MADE_UP), human(WRONG_CHECK));
+    let found = shapes(&listed);
+    assert!(found.contains(&(1, MADE_UP.to_owned())), "after a list ordinal");
+    assert!(
+        found.contains(&(2, WRONG_CHECK.to_owned())),
+        "after a second list ordinal"
+    );
 }
 
 #[test]
