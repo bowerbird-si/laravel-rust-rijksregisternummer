@@ -339,8 +339,8 @@ impl Rijksregisternummer {
     /// PHP has two `create()` methods. The helper reads the year, month and day at fixed byte offsets of
     /// the birthday string and checks no format, so it returns a string for any input, an empty birthday
     /// included, and throws only for a type that is not one of its four constants. That string can be a
-    /// number that [`is_valid`] rejects, or one that makes [`is_valid`] throw. PHP's object `create()`
-    /// gives it to its constructor, which throws in both cases. A year outside 1900–2099 is no error in
+    /// number that PHP's `isValid()` rejects, or one that makes it throw. PHP's object `create()` gives
+    /// it to its constructor, which throws in both cases. A year outside 1900–2099 is no error in
     /// PHP: the number gets the third and fourth byte of the birthday as year digits. This takes a
     /// [`Birthday`] and returns an error in each of those cases.
     ///
@@ -601,6 +601,9 @@ impl<'de> serde::Deserialize<'de> for Rijksregisternummer {
 /// assert_eq!(clean("93.09.17-003.77", CleanMode::Separators), "93091700377");
 /// assert_eq!(clean("83 09\t17", CleanMode::Separators), "8309\t17");
 /// assert_eq!(clean("83 09\t17", CleanMode::NonDigits), "830917");
+/// // A newline is not a digit either, and not one of the separators.
+/// assert_eq!(clean("93091700377\n", CleanMode::NonDigits), "93091700377");
+/// assert_eq!(clean("93091700377\n", CleanMode::Separators), "93091700377\n");
 /// // PHP's `/\D/` works on bytes: a digit in another script is not an ASCII digit.
 /// assert_eq!(clean("83\u{660}\u{661}", CleanMode::NonDigits), "83");
 /// assert_eq!(clean("83\u{660}\u{661}", CleanMode::Separators), "83\u{660}\u{661}");
@@ -689,11 +692,6 @@ fn century_of(first_nine: u64, check: u8) -> Option<bool> {
         .or_else(|| (check == check_digits_of(first_nine, true)).then_some(true))
 }
 
-/// Whether the check digits of a number for `year` use the base for people born from 2000 on.
-pub(crate) fn born_2000(year: u16) -> bool {
-    year >= 2000
-}
-
 /// `yy.mm.dd-nnn.cc` for 11 digit characters.
 fn human_string(digits: [u8; 11]) -> String {
     let mut human = String::with_capacity(15);
@@ -733,22 +731,29 @@ fn three(digits: [u8; 11], start: usize) -> u16 {
 mod tests {
     use super::*;
 
+    /// Compares two values without printing them: a failure must not echo a number.
+    macro_rules! assert_same {
+        ($left:expr, $right:expr) => {
+            assert!($left == $right, "two values differ")
+        };
+    }
+
     #[test]
     fn display_and_debug_never_print_the_number() {
         let number = Rijksregisternummer::from_machine("93091700377").unwrap();
-        assert_eq!(number.to_string(), "xx.xx.xx-xxx.xx");
-        assert_eq!(format!("{number:?}"), "Rijksregisternummer(\"xx.xx.xx-xxx.xx\")");
-        assert_eq!(number.human_format(), "93.09.17-003.77");
-        assert_eq!(number.machine_format(), "93091700377");
+        assert_same!(number.to_string(), "xx.xx.xx-xxx.xx");
+        assert_same!(format!("{number:?}"), "Rijksregisternummer(\"xx.xx.xx-xxx.xx\")");
+        assert_same!(number.human_format(), "93.09.17-003.77");
+        assert_same!(number.machine_format(), "93091700377");
     }
 
     #[cfg(feature = "serde")]
     #[test]
     fn serde_writes_the_human_form_and_reads_any_clean_form() {
         let number = Rijksregisternummer::from_machine("93091700377").unwrap();
-        assert_eq!(serde_json::to_string(&number).unwrap(), "\"93.09.17-003.77\"");
+        assert_same!(serde_json::to_string(&number).unwrap(), "\"93.09.17-003.77\"");
         let back: Rijksregisternummer = serde_json::from_str("\"93 09 17 003 77\"").unwrap();
-        assert_eq!(back, number);
+        assert_same!(back, number);
         assert!(serde_json::from_str::<Rijksregisternummer>("\"93091700378\"").is_err());
     }
 
@@ -813,9 +818,10 @@ mod tests {
 
     #[test]
     fn the_century_rule_is_the_same_for_making_and_for_reading_a_number() {
-        // The base follows the year: before 2000 without a 2 in front, from 2000 on with.
-        assert!(!born_2000(1999));
-        assert!(born_2000(2000));
+        // The base follows the year, in the one place where a year chooses it: before 2000 without a 2
+        // in front, from 2000 on with.
+        assert!(!crate::date::parts_of(1999, 9, 17).born_2000);
+        assert!(crate::date::parts_of(2000, 9, 17).born_2000);
         // The raw number of 1983-09-17 with sequence 999, which the register does not assign, on the
         // 1900 base; and one for 2093-09-17 with sequence 3 on the 2000 base.
         assert_eq!(check_digits_of(830_917_999, false), 6);
@@ -833,22 +839,21 @@ mod tests {
             );
         }
         assert_eq!(century_of(0, 97), Some(false));
-        // Making a number follows the same rule: the raw parts of 1983-09-17 on the 1900 base and of
-        // 2093-09-17 on the 2000 base. No birthday and no number is built here.
-        let raw = Parts {
-            year_digits: 83,
-            month: 9,
-            day: 17,
-            born_2000: false,
-        };
-        assert_eq!(check_of(&raw, 999, Kind::Rijksregisternummer), 6);
-        let future = Parts {
-            year_digits: 93,
-            month: 9,
-            day: 17,
-            born_2000: true,
-        };
-        assert_eq!(check_of(&future, 3, Kind::Rijksregisternummer), 77);
+        // Making a number follows the same rule, from the year on: 1983-09-17 with sequence 999, which
+        // the register does not assign, on the 1900 base; and 2093-09-17 with sequence 3 on the 2000
+        // base. No birthday and no number is built here.
+        assert_eq!(
+            check_of(
+                &crate::date::parts_of(1983, 9, 17),
+                999,
+                Kind::Rijksregisternummer
+            ),
+            6
+        );
+        assert_eq!(
+            check_of(&crate::date::parts_of(2093, 9, 17), 3, Kind::Rijksregisternummer),
+            77
+        );
     }
 
     /// Builds a number past validation, to read getters on numbers the register never assigns. Every one

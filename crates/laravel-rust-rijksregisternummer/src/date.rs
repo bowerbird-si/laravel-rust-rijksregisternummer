@@ -3,7 +3,7 @@
 use core::fmt;
 use core::str::FromStr;
 
-use crate::{RrnError, born_2000};
+use crate::RrnError;
 
 /// The first year a national register number can hold without ambiguity.
 pub const MIN_YEAR: u16 = 1900;
@@ -201,12 +201,7 @@ impl Birthday {
             return Err(RrnError::InvalidDate { year, month, day });
         }
 
-        Ok(Parts {
-            year_digits: (year % 100) as u8,
-            born_2000: born_2000(year),
-            month,
-            day,
-        })
+        Ok(parts_of(year, month, day))
     }
 
     fn checked(self) -> Result<Self, RrnError> {
@@ -226,6 +221,18 @@ pub(crate) struct Parts {
     pub(crate) month: u8,
     /// The day digits, 0–99.
     pub(crate) day: u8,
+}
+
+/// The digits of a date for a number, after the checks: the last two digits of the year, the base the
+/// check digits use, and the month and day. This is the one place where a year chooses its base, so
+/// making a number and reading one agree.
+pub(crate) fn parts_of(year: u16, month: u8, day: u8) -> Parts {
+    Parts {
+        year_digits: (year % 100) as u8,
+        born_2000: year >= 2000,
+        month,
+        day,
+    }
 }
 
 /// Whether a date exists (PHP's `checkdate`): the month is 1–12 and the day fits it.
