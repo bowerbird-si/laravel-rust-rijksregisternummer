@@ -124,7 +124,13 @@ fn fixtures(group: &str) -> Vec<(String, Value, Value)> {
         let out = &entry["out"];
         // What each group takes. An input is written out, as null when PHP takes none.
         match group {
-            "clean" => exact_keys(input, id, "input", &["mode", "value"]),
+            "clean" => {
+                exact_keys(input, id, "input", &["mode", "value"]);
+                assert!(
+                    input["mode"].is_string() && (input["value"].is_string() || input["value"].is_null()),
+                    "case {id}: input is not a mode and a string or null"
+                );
+            }
             "format" => {
                 assert!(
                     input.is_string() || input.is_null(),
@@ -133,7 +139,7 @@ fn fixtures(group: &str) -> Vec<(String, Value, Value)> {
             }
             "validate" => assert!(input.is_string(), "case {id}: input is not a string"),
             "inspect" => assert!(
-                input.is_string() || names(input, "input") == ["value"],
+                input.is_string() || (names(input, "input") == ["value"] && input["value"].is_string()),
                 "case {id}: input is not a string or a value"
             ),
             "create" => {
@@ -149,12 +155,20 @@ fn fixtures(group: &str) -> Vec<(String, Value, Value)> {
                     "case {id}: the input's fields are not a birthday, a sequence and a type"
                 );
             }
-            "construct" => assert!(
-                input.is_string()
-                    || names(input, "input") == ["value"]
-                    || names(input, "input") == ["pattern", "value"],
-                "case {id}: input is not a string, a value, or a value and a pattern"
-            ),
+            "construct" => {
+                let value = input
+                    .get("value")
+                    .is_some_and(|value| value.is_string() || value.is_null());
+                assert!(
+                    input.is_string()
+                        || input.is_null()
+                        || (names(input, "input") == ["value"] && value)
+                        || (names(input, "input") == ["pattern", "value"]
+                            && value
+                            && input["pattern"].is_string()),
+                    "case {id}: input is not a string, null, a value, or a value and a pattern"
+                );
+            }
             other => panic!("{other}: no input schema"),
         }
         if group == "create" {
@@ -165,16 +179,21 @@ fn fixtures(group: &str) -> Vec<(String, Value, Value)> {
             for name in ["object", "checkDigits"] {
                 outcome(&out[name], id, name);
             }
-            // The helper's value is followed by what PHP's isValid() says of it.
-            let mut helper = names(&out["helper"], "helper");
-            if helper.first().map(String::as_str) == Some("isValid") {
+            // The helper's value is followed by what PHP's isValid() says of it. A helper that threw
+            // has no isValid().
+            let helper = names(&out["helper"], "helper");
+            if out["helper"].get("value").is_some() {
+                assert!(
+                    helper == ["isValid", "value"],
+                    "case {id}: the helper's value is not followed by isValid"
+                );
                 outcome(&out["helper"]["isValid"], id, "isValid");
-                helper.remove(0);
+            } else {
+                assert!(
+                    helper == ["error", "message"],
+                    "case {id}: the helper is not one recorded outcome"
+                );
             }
-            assert!(
-                helper == ["value"] || helper == ["error", "message"],
-                "case {id}: helper is not one recorded outcome"
-            );
         } else if group == "inspect" {
             assert!(
                 names(out, "out") == INSPECT_GETTERS,
@@ -372,7 +391,7 @@ fn is_valid_matches_php() {
         let rust = is_valid(digits);
         if out.get("error").is_some() {
             // PHP throws for valid check digits with an impossible month; the port says false.
-            assert_eq!(out["error"], FALLEN, "case {id}");
+            assert_same!(out["error"], FALLEN, "case {id}");
             assert!(!rust, "case {id}");
             assert_eq!(
                 Rijksregisternummer::from_machine(digits).unwrap_err(),
@@ -380,7 +399,7 @@ fn is_valid_matches_php() {
                 "case {id}"
             );
         } else if id == "validate-trailing-newline" {
-            assert_eq!(out["value"], true, "case {id}: PHP accepts one LF");
+            assert_same!(out["value"], true, "case {id}: PHP accepts one LF");
             assert!(!rust, "case {id}: the port is strict");
         } else {
             assert_eq!(rust, out["value"].as_bool().expect("a bool"), "case {id}");
@@ -434,7 +453,7 @@ fn getters_match_php_for_every_valid_number() {
                 "inspect-unknown-year-sequence-999" => assert_unknown_year_getters(&id, &out, &error),
                 _ => {
                     // PHP's getters still answer for a number its isValid() rejects; the port has no value.
-                    assert_eq!(out["isValid"]["value"], false, "case {id}");
+                    assert_same!(out["isValid"]["value"], false, "case {id}");
                     assert!(
                         matches!(
                             error,
@@ -451,11 +470,11 @@ fn getters_match_php_for_every_valid_number() {
 
 fn assert_impossible_month_getters(id: &str, out: &Value, error: &RrnError) {
     for getter in ["isValid", "birthday", "birthYear", "birthMonth", "type"] {
-        assert_eq!(out[getter]["error"], FALLEN, "case {id}: {getter}");
+        assert_same!(out[getter]["error"], FALLEN, "case {id}: {getter}");
     }
     // These still answer in PHP.
     assert!(out["gender"]["value"].is_string(), "case {id}: gender");
-    assert_eq!(out["isBis"]["value"], false, "case {id}");
+    assert_same!(out["isBis"]["value"], false, "case {id}");
     assert_eq!(error, &RrnError::InvalidMonth { month: 13 }, "case {id}");
 }
 
@@ -464,15 +483,15 @@ fn assert_impossible_month_getters(id: &str, out: &Value, error: &RrnError) {
 /// `unknown_birth_year_getters_match_php`.
 fn assert_unknown_year_getters(id: &str, out: &Value, error: &RrnError) {
     assert_eq!(error, &RrnError::SequenceOutOfRange { actual: 999 }, "case {id}");
-    assert_eq!(out["isValid"]["value"], false, "case {id}");
+    assert_same!(out["isValid"]["value"], false, "case {id}");
     for getter in ["birthday", "birthYear", "birthMonth", "birthDayOfMonth"] {
-        assert_eq!(out[getter]["value"], Value::Null, "case {id}: {getter}");
+        assert_same!(out[getter]["value"], Value::Null, "case {id}: {getter}");
     }
-    assert_eq!(out["checkDigits"]["value"], 37, "case {id}");
-    assert_eq!(out["gender"]["value"], "M", "case {id}");
-    assert_eq!(out["sequenceNumber"]["value"], 999, "case {id}");
-    assert_eq!(out["type"]["value"], 1, "case {id}");
-    assert_eq!(out["isKnownBirthday"]["value"], false, "case {id}");
+    assert_same!(out["checkDigits"]["value"], 37, "case {id}");
+    assert_same!(out["gender"]["value"], "M", "case {id}");
+    assert_same!(out["sequenceNumber"]["value"], 999, "case {id}");
+    assert_same!(out["type"]["value"], 1, "case {id}");
+    assert_same!(out["isKnownBirthday"]["value"], false, "case {id}");
 }
 
 #[test]
@@ -483,18 +502,18 @@ fn create_matches_php_and_rejects_what_php_accepts() {
         // A type that is not one of the four PHP constants: the helper throws for it, before the object's
         // create() runs, and computeCheckDigits() throws too. The port has no value for it.
         let Some(kind) = Kind::from_i64(input["type"].as_i64().unwrap_or(1)) else {
-            assert_eq!(out["helper"]["error"], FALLEN, "case {id}");
-            assert_eq!(out["checkDigits"]["error"], FALLEN, "case {id}");
-            assert_eq!(out["object"]["error"], FALLEN, "case {id}");
+            assert_same!(out["helper"]["error"], FALLEN, "case {id}");
+            assert_same!(out["checkDigits"]["error"], FALLEN, "case {id}");
+            assert_same!(out["object"]["error"], FALLEN, "case {id}");
             continue;
         };
         let sequence = input["sequence"].as_i64().expect("sequence");
 
         // A negative sequence number cannot be expressed: PHP builds a string with a minus sign.
         if sequence < 0 {
-            assert_eq!(out["helper"]["isValid"]["value"], false, "case {id}");
+            assert_same!(out["helper"]["isValid"]["value"], false, "case {id}");
             assert!(php_value(&out["helper"], &id).contains('-'), "case {id}");
-            assert_eq!(out["object"]["error"], UNEXPECTED_VALUE, "case {id}");
+            assert_same!(out["object"]["error"], UNEXPECTED_VALUE, "case {id}");
             continue;
         }
         let sequence = u16::try_from(sequence).expect("sequence fits in a u16");
@@ -518,8 +537,8 @@ fn create_matches_php_and_rejects_what_php_accepts() {
                 }
                 Err(error) => {
                     // PHP returned a number its own isValid() rejects.
-                    assert_eq!(out["helper"]["isValid"]["value"], false, "case {id}");
-                    assert_eq!(out["object"]["error"], UNEXPECTED_VALUE, "case {id}");
+                    assert_same!(out["helper"]["isValid"]["value"], false, "case {id}");
+                    assert_same!(out["object"]["error"], UNEXPECTED_VALUE, "case {id}");
                     let expected = match id.as_str() {
                         "create-sequence-zero" => RrnError::SequenceOutOfRange { actual: 0 },
                         "create-sequence-999" => RrnError::SequenceOutOfRange { actual: 999 },
@@ -546,14 +565,14 @@ fn create_matches_php_and_rejects_what_php_accepts() {
                 // PHP read the birthday that is not a date as year 0, month 0 and day 0, and returned a string.
                 "create-birthday-garbage" | "create-birthday-empty" => {
                     assert_same!(php_value(&out["helper"], &id), "00000099968", "case {id}");
-                    assert_eq!(out["object"]["error"], UNEXPECTED_VALUE, "case {id}");
+                    assert_same!(out["object"]["error"], UNEXPECTED_VALUE, "case {id}");
                     assert_eq!(error, RrnError::InvalidDateFormat, "case {id}");
                 }
                 // PHP takes the third and fourth byte of the year, so it made the number of
                 // 2099-10-19: a valid number that reads with another century. The helper returns it as a
                 // string and the object without an error.
                 "create-year-2199" => {
-                    assert_eq!(out["helper"]["isValid"]["value"], true, "case {id}");
+                    assert_same!(out["helper"]["isValid"]["value"], true, "case {id}");
                     let made = php_value(&out["helper"], &id);
                     let object = php_value(&out["object"], &id);
                     assert_same!(object.replace(['.', '-'], ""), made, "case {id}: the object");
@@ -561,8 +580,8 @@ fn create_matches_php_and_rejects_what_php_accepts() {
                 }
                 // PHP made a number for a date that does not exist: isValid() rejects it, the object throws.
                 "create-year-below-1900" => {
-                    assert_eq!(out["helper"]["isValid"]["value"], false, "case {id}");
-                    assert_eq!(out["object"]["error"], UNEXPECTED_VALUE, "case {id}");
+                    assert_same!(out["helper"]["isValid"]["value"], false, "case {id}");
+                    assert_same!(out["object"]["error"], UNEXPECTED_VALUE, "case {id}");
                     assert_eq!(error, RrnError::YearOutOfRange { actual: 1899 }, "case {id}");
                 }
                 // PHP read the thirteenth month and returned a number isValid() throws on. So does the
@@ -570,8 +589,8 @@ fn create_matches_php_and_rejects_what_php_accepts() {
                 // yet: the month alone is not relied on.
                 "create-invalid-month-13" => {
                     assert_same!(php_value(&out["checkDigits"], &id), "10", "case {id}");
-                    assert_eq!(out["helper"]["isValid"]["error"], FALLEN, "case {id}");
-                    assert_eq!(out["object"]["error"], FALLEN, "case {id}");
+                    assert_same!(out["helper"]["isValid"]["error"], FALLEN, "case {id}");
+                    assert_same!(out["object"]["error"], FALLEN, "case {id}");
                     assert_eq!(
                         error,
                         RrnError::InvalidDate {
@@ -586,8 +605,8 @@ fn create_matches_php_and_rejects_what_php_accepts() {
                 "create-invalid-date-feb-30"
                 | "create-invalid-date-feb-29"
                 | "create-invalid-date-april-31" => {
-                    assert_eq!(out["helper"]["isValid"]["value"], false, "case {id}");
-                    assert_eq!(out["object"]["error"], UNEXPECTED_VALUE, "case {id}");
+                    assert_same!(out["helper"]["isValid"]["value"], false, "case {id}");
+                    assert_same!(out["object"]["error"], UNEXPECTED_VALUE, "case {id}");
                     assert!(
                         matches!(error, RrnError::InvalidDate { .. }),
                         "case {id}: {error:?}"
@@ -620,14 +639,14 @@ fn constructor_matches_php() {
             match id.as_str() {
                 // PHP removed every digit and then rejected the empty string.
                 "construct-custom-pattern-removes-digits" => {
-                    assert_eq!(out["error"], UNEXPECTED_VALUE, "case {id}");
+                    assert_same!(out["error"], UNEXPECTED_VALUE, "case {id}");
                     let number = Rijksregisternummer::from_machine(value.as_deref().expect("value"))
                         .expect("valid digits");
                     assert_same!(number.machine_format(), "93091700377", "case {id}");
                 }
                 // A malformed pattern makes PHP warn and clean to an empty string.
                 "construct-malformed-pattern" => {
-                    assert_eq!(out["error"], UNEXPECTED_VALUE, "case {id}");
+                    assert_same!(out["error"], UNEXPECTED_VALUE, "case {id}");
                     assert_php_warned(&id, &out);
                 }
                 unexpected => panic!("case {unexpected}: give it its own assertion"),
@@ -665,13 +684,13 @@ fn constructor_matches_php() {
                 (Err(_), Some(_)) => panic!("case {id}: PHP made a number and the port failed"),
                 (Err(error), None) => {
                     if id != "construct-impossible-month" {
-                        assert_eq!(out["error"], UNEXPECTED_VALUE, "case {id}");
+                        assert_same!(out["error"], UNEXPECTED_VALUE, "case {id}");
                     }
                     // The port's exact error, so that a change of what it reports cannot hide behind
                     // PHP's one exception for every failure.
                     let expected = match id.as_str() {
                         "construct-impossible-month" => {
-                            assert_eq!(out["error"], FALLEN, "case {id}");
+                            assert_same!(out["error"], FALLEN, "case {id}");
                             RrnError::InvalidMonth { month: 13 }
                         }
                         // null has no Rust input; the test cleans it to an empty string, as PHP does.

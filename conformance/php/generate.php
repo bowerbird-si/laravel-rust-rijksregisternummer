@@ -282,7 +282,7 @@ function run(string $fn, string $id, mixed $input): mixed
         'inspect' => inspect($input),
         'create' => create($input),
         'construct' => construct($input),
-        default => throw new InvalidArgumentException("unknown fn $fn in case $id"),
+        default => throw new InvalidArgumentException("unknown fn in case $id"),
     };
 }
 

@@ -374,8 +374,9 @@ impl Rijksregisternummer {
         Self::checked(digits)
     }
 
-    /// Checks 11 digit characters in PHP's order: check digits, month, date, sequence number.
-    fn checked(digits: [u8; 11]) -> Result<Self, RrnError> {
+    /// Checks 11 digit characters in PHP's order up to the date: check digits, month, date. Returns the
+    /// number with the base of its check digits stored, and its sequence number for the caller to judge.
+    fn dated(digits: [u8; 11]) -> Result<(Self, u16), RrnError> {
         let first_nine = u64::from(two(digits, 0)) * 10_000_000
             + u64::from(two(digits, 2)) * 100_000
             + u64::from(two(digits, 4)) * 1_000
@@ -395,12 +396,18 @@ impl Rijksregisternummer {
                 day,
             });
         }
-        let sequence = three(digits, 6);
+
+        Ok((Self { digits, born_2000 }, three(digits, 6)))
+    }
+
+    /// Checks 11 digit characters in PHP's order: check digits, month, date, sequence number.
+    fn checked(digits: [u8; 11]) -> Result<Self, RrnError> {
+        let (number, sequence) = Self::dated(digits)?;
         if !(1..=998).contains(&sequence) {
             return Err(RrnError::SequenceOutOfRange { actual: sequence });
         }
 
-        Ok(Self { digits, born_2000 })
+        Ok(number)
     }
 
     /// The 11 digits (PHP's `machineFormat()`).
@@ -858,12 +865,12 @@ mod tests {
 
     /// Builds a number past validation, to read getters on numbers the register never assigns. Every one
     /// of them has sequence 999, so the public constructors refuse it: no number with a past date that
-    /// could be someone's is ever made in this crate.
-    fn past_validation(text: &str, born_2000: bool) -> Rijksregisternummer {
-        let number = Rijksregisternummer {
-            digits: text.as_bytes().try_into().expect("11 digits"),
-            born_2000,
-        };
+    /// could be someone's is ever made in this crate. The base of its check digits is the one the
+    /// constructors store, read from the digits and not supplied here.
+    fn past_validation(text: &str) -> Rijksregisternummer {
+        let digits: [u8; 11] = text.as_bytes().try_into().expect("11 digits");
+        let (number, sequence) = Rijksregisternummer::dated(digits).expect("right check digits and date");
+        assert_eq!(sequence, 999, "a number the register never assigns");
         assert_eq!(
             Rijksregisternummer::from_machine(text).unwrap_err(),
             RrnError::SequenceOutOfRange { actual: 999 },
@@ -877,8 +884,8 @@ mod tests {
     /// year reads as unknown.
     #[test]
     fn unknown_birth_year_getters_match_php() {
-        for (text, born_2000, check) in [("00009999937", true, 37), ("00009999908", false, 8)] {
-            let number = past_validation(text, born_2000);
+        for (text, check) in [("00009999937", 37), ("00009999908", 8)] {
+            let number = past_validation(text);
             assert_eq!(number.birthday(), None);
             assert_eq!(number.birth_year(), None);
             assert_eq!(number.birth_month(), None);
@@ -895,7 +902,7 @@ mod tests {
     /// date, so the base is read on a number the register never assigns.
     #[test]
     fn getters_on_the_1900_base_work() {
-        let number = past_validation("83091799906", false);
+        let number = past_validation("83091799906");
         assert_eq!(
             number.birthday().map(|date| date.to_string()),
             Some("1983-09-17".to_owned())

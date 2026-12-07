@@ -705,6 +705,9 @@ fn a_file_name_is_scanned_too() {
         masked(&format!("docs/{MADE_UP}/{stranger}-{fullwidth}.md")),
         "docs/###########/###########-###########.md"
     );
+    // A set of digits that sits next to other sets: the mathematical double-struck digits.
+    let double_struck: String = MADE_UP.chars().map(|digit| script(0x1D7D8, digit)).collect();
+    assert_eq!(masked(&format!("docs/{double_struck}.md")), "docs/###########.md");
 }
 
 /// A Git repository in a directory of its own, removed when it goes out of scope.
@@ -921,12 +924,12 @@ fn script(zero: u32, character: char) -> char {
     char::from_u32(zero + character.to_digit(10).expect("a digit")).expect("a decimal digit")
 }
 
-/// A path with every digit replaced, of any script, for a failure message.
+/// A path with every decimal digit replaced, of any script, for a failure message. What counts as a
+/// digit is the category, so a digit is replaced whether or not its value can be read.
 fn masked(path: &str) -> String {
-    ascii_digits(path)
-        .chars()
+    path.chars()
         .map(|character| {
-            if character.is_ascii_digit() {
+            if is_decimal_digit(character) {
                 '#'
             } else {
                 character
@@ -1070,6 +1073,10 @@ fn the_scanner_reads_digits_of_every_script() {
     // it follows that version and not a list typed here.
     let sunuwar = |digits: &str| -> String { digits.chars().map(|digit| script(0x11BF0, digit)).collect() };
     assert_eq!(shapes(&sunuwar(MADE_UP)), vec![(1, MADE_UP.to_owned())]);
+    // Five sets of mathematical digits sit in a row; the double-struck set is the second.
+    let double_struck =
+        |digits: &str| -> String { digits.chars().map(|digit| script(0x1D7D8, digit)).collect() };
+    assert_eq!(shapes(&double_struck(MADE_UP)), vec![(1, MADE_UP.to_owned())]);
 }
 
 #[test]
@@ -1499,20 +1506,19 @@ fn literals(text: &str) -> Vec<(usize, &'static str, String)> {
 }
 
 /// The ASCII digit with the same value as a decimal digit of any script. `unicode-general-category`
-/// decides what a decimal digit is, from the Unicode version it is built on.
+/// decides what a decimal digit is, from the Unicode version it is built on. In Unicode, decimal digits
+/// come in sets of ten that each start at a zero, and sets sit next to each other: the mathematical
+/// digits are five sets in a row. The value is the place in the run of digits, modulo ten.
 fn ascii_digit(character: char) -> Option<char> {
-    if get_general_category(character) != GeneralCategory::DecimalNumber {
+    if !is_decimal_digit(character) {
         return None;
     }
-    // Decimal digits come in runs of ten that start at the zero.
-    let mut zero = character as u32;
-    while char::from_u32(zero - 1)
-        .is_some_and(|previous| get_general_category(previous) == GeneralCategory::DecimalNumber)
-    {
-        zero -= 1;
+    let mut start = character as u32;
+    while char::from_u32(start - 1).is_some_and(is_decimal_digit) {
+        start -= 1;
     }
 
-    char::from_digit(character as u32 - zero, 10)
+    char::from_digit((character as u32 - start) % 10, 10)
 }
 
 /// `text` with every decimal digit, of any script, replaced by the ASCII digit with the same value.
@@ -1522,9 +1528,9 @@ fn ascii_digits(text: &str) -> String {
         .collect()
 }
 
-/// Whether a character is a decimal digit of any script.
+/// Whether a character is a decimal digit of any script: an ASCII digit, or in the category `Nd`.
 fn is_decimal_digit(character: char) -> bool {
-    character.is_ascii_digit() || ascii_digit(character).is_some()
+    character.is_ascii_digit() || get_general_category(character) == GeneralCategory::DecimalNumber
 }
 
 /// `bytes` with every token of exactly 40 or 64 hexadecimal characters that has a letter in it replaced by
