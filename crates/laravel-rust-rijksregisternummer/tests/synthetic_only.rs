@@ -22,11 +22,11 @@
 //! the raw digits past the constructors. A test or a doc that built such a `Birthday` would make a number
 //! at run time that no scan for literals can see, so [`past_birthdays`] fails on each of them it can read.
 //!
-//! The scan is a heuristic backstop, not a proof. It reads every file Git tracks, hidden files and lock
-//! files included, through the raw bytes of its path, and every new file that is neither ignored nor
-//! hidden. A file's name is decoded like its contents. What the scan finds, and what it cannot find, is
-//! listed on [`literals`] and on [`past_birthdays`]. A failure message shows a path with every digit
-//! replaced.
+//! The scan is a heuristic backstop, not a proof. What Git tracks is read from the index, hidden files
+//! and lock files included, through the raw bytes of each path; a file that is not added yet is read
+//! from the checkout. Names, link targets and contents are decoded alike. What the scan finds, and what
+//! it cannot find, is listed on [`literals`] and on [`past_birthdays`]. A failure message shows a path
+//! with every digit replaced.
 
 #![allow(clippy::expect_used)]
 
@@ -525,18 +525,25 @@ struct Files {
     fresh: Vec<PathBuf>,
 }
 
-/// Reads every file of `root` that the scan covers and fails on the first number or `Birthday` that is
-/// not allowed there. A message names a file and a line, with every digit of the path replaced, and never
-/// the digits of what it found.
+/// A file Git tracks, with the bytes of its blob as the index holds them. For a link the blob is its
+/// target, which is what Git stores.
+struct Tracked {
+    path: PathBuf,
+    link: bool,
+    bytes: Vec<u8>,
+}
+
+/// Reads what the scan covers in `root` and fails on the first number or `Birthday` that is not allowed
+/// there. A message names a file and a line, with every digit of the path replaced, and never the digits
+/// of what it found.
 ///
-/// Three texts are read for a number: a file's name, the target of a link, and a file's contents. A file
-/// is opened through the raw bytes of its path, so a name that is not UTF-8 is read like any other. The
-/// target of a link Git tracks is read from the index: that target is what Git stores, and a link that
-/// points nowhere still carries it. A tracked file that is not UTF-8 text must be gone, be a symlink, or
-/// be listed in [`BINARY_FILES`]; anything else fails, so no file is skipped without being read. Returns
-/// the files that were read.
+/// The scan is a plain guard on the repository. What Git tracks is read from the index: each file's blob
+/// as it is staged or committed, and each link's target. So the checkout cannot differ from what is
+/// scanned, a link that points outside the checkout or nowhere is covered, and a name that is not UTF-8
+/// is read through the raw bytes of its path. A file Git does not track yet is read from the checkout when
+/// it is neither ignored nor hidden. A tracked blob that is not UTF-8 text must be listed in
+/// [`BINARY_FILES`]. Returns the tracked files that were read.
 fn scan(root: &Path, registered: &Registered) -> Vec<PathBuf> {
-    let files = source_files(root);
     let shown = |path: &Path| masked(&path.strip_prefix(root).unwrap_or(path).display().to_string());
     // Fails on the first number in `text` that the registry does not list. `place` says where the text is.
     let check = |path: &Path, place: &str, text: &str| {
@@ -552,53 +559,71 @@ fn scan(root: &Path, registered: &Registered) -> Vec<PathBuf> {
             );
         }
     };
-    let links = git_link_targets(root);
-    let mut read = Vec::new();
-    for (path, tracked) in files
-        .tracked
-        .iter()
-        .map(|path| (path, true))
-        .chain(files.fresh.iter().map(|path| (path, false)))
-    {
-        check(path, "a file name", &path.to_string_lossy());
-        // The target of a link: from the index when Git tracks it, otherwise from the checkout.
-        let from_index: Vec<&[u8]> = links
-            .iter()
-            .filter(|(link, _)| link == path)
-            .map(|(_, target)| target.as_slice())
-            .collect();
-        for target in &from_index {
-            check(path, "the target of a link", &String::from_utf8_lossy(target));
-        }
-        let from_checkout = from_index.is_empty().then(|| fs::read_link(path).ok()).flatten();
-        if let Some(target) = from_checkout {
-            check(path, "the target of a link", &target.to_string_lossy());
-        }
-        let Ok(text) = fs::read_to_string(path) else {
-            // A tracked file that is not UTF-8 text has to be listed as binary, because the scan cannot
-            // look inside it. A file that is not on disk any more, or a symlink, has nothing to read.
-            let gone = fs::symlink_metadata(path).is_err();
-            let relative = path.strip_prefix(root).unwrap_or(path);
-            let listed = BINARY_FILES
-                .iter()
-                .any(|name| relative.to_string_lossy() == *name);
-            assert!(
-                !tracked || gone || path.is_symlink() || listed,
-                "{}: not UTF-8 text, so the scan cannot read it; add it to BINARY_FILES only if it is a \
-                 binary that cannot hold a number",
-                shown(path)
-            );
-            continue;
-        };
-        read.push(path.clone());
-        check(path, "a file", &text);
-        if let Some((line, shape)) = past_birthdays(&text).first() {
+    // Fails on a `Birthday` that `text` builds from a date that has passed or without a year.
+    let birthdays = |path: &Path, text: &str| {
+        if let Some((line, shape)) = past_birthdays(text).first() {
             panic!(
                 "{}:{line}: {shape}; a test or a doc may only build a Birthday from a year from 2090 on, \
                  or from an input the port refuses",
                 shown(path)
             );
         }
+    };
+    let mut entries: Vec<(PathBuf, Option<Tracked>)> = Vec::new();
+    for tracked in tracked(root) {
+        entries.push((tracked.path.clone(), Some(tracked)));
+    }
+    for path in source_files(root).fresh {
+        entries.push((path, None));
+    }
+    entries.sort_by(|left, right| left.0.cmp(&right.0));
+    entries.dedup_by(|left, right| left.0 == right.0);
+
+    let mut read = Vec::new();
+    for (path, tracked) in entries {
+        check(&path, "a file name", &path.to_string_lossy());
+        let text = match tracked {
+            // From the index. A link is its target; its referent is not followed. A file inside the
+            // repository that it points to is a blob of its own.
+            Some(Tracked {
+                link: true, bytes, ..
+            }) => {
+                check(&path, "the target of a link", &String::from_utf8_lossy(&bytes));
+                continue;
+            }
+            Some(Tracked { bytes, .. }) => match String::from_utf8(bytes) {
+                Ok(text) => text,
+                Err(_) => {
+                    // A blob that is not UTF-8 text has to be listed as binary: the scan cannot look inside.
+                    let relative = path.strip_prefix(root).unwrap_or(&path);
+                    let listed = BINARY_FILES
+                        .iter()
+                        .any(|name| relative.to_string_lossy() == *name);
+                    assert!(
+                        listed,
+                        "{}: not UTF-8 text, so the scan cannot read it; add it to BINARY_FILES only if \
+                         it is a binary that cannot hold a number",
+                        shown(&path)
+                    );
+                    continue;
+                }
+            },
+            // From the checkout: a file that is not added yet.
+            None => {
+                if let Ok(target) = fs::read_link(&path) {
+                    check(&path, "the target of a link", &target.to_string_lossy());
+                    continue;
+                }
+                let Ok(text) = fs::read_to_string(&path) else {
+                    continue;
+                };
+
+                text
+            }
+        };
+        read.push(path.clone());
+        check(&path, "a file", &text);
+        birthdays(&path, &text);
     }
 
     read
@@ -619,6 +644,16 @@ fn every_register_number_in_the_repository_is_registered() {
     ] {
         assert!(read.contains(&root.join(name)), "{name} was not read");
     }
+    // The kit puts links to the three licence files inside the crate. They are read as their targets.
+    let targets: Vec<Vec<u8>> = tracked(&root)
+        .into_iter()
+        .filter(|tracked| tracked.link)
+        .map(|tracked| tracked.bytes)
+        .collect();
+    assert!(
+        targets.iter().any(|target| target == b"../../README.md"),
+        "the crate's link to the README is not read as its target"
+    );
 }
 
 #[test]
@@ -753,6 +788,8 @@ fn a_tracked_file_whose_name_is_not_utf8_is_read() {
     );
 
     fs::write(&path, format!("x {} y", stranger())).expect("write the file");
+    // The index is what is scanned: the change has to be added to be seen.
+    scratch.git(&["add", "-A"]);
     let message = panic_message(|| scan(&scratch.0, &registered));
     assert!(message.contains("notes-"), "the message does not name the file");
     assert!(!message.contains(&stranger()), "the message shows the number");
@@ -1788,11 +1825,11 @@ fn git_paths(root: &Path, args: &[&str]) -> Vec<PathBuf> {
         .collect()
 }
 
-/// The targets of the links Git tracks in `root`, each with its path. The target is read from the index:
-/// that is what Git stores, and a link that points outside the checkout, or nowhere, still carries it.
-fn git_link_targets(root: &Path) -> Vec<(PathBuf, Vec<u8>)> {
-    let mut links = Vec::new();
+/// What Git tracks in `root`, each path with the bytes of its blob from the index. A submodule holds a
+/// commit of another repository and not a blob: there is nothing of ours to read in it.
+fn tracked(root: &Path) -> Vec<Tracked> {
     let entries = git(root, &["ls-files", "--cached", "-s", "-z"]);
+    let mut blobs = Vec::new();
     for entry in entries.split(|&byte| byte == 0).filter(|entry| !entry.is_empty()) {
         let tab = entry
             .iter()
@@ -1801,16 +1838,18 @@ fn git_link_targets(root: &Path) -> Vec<(PathBuf, Vec<u8>)> {
         let (meta, path) = (&entry[..tab], &entry[tab + 1..]);
         let mut fields = meta.split(|&byte| byte == b' ');
         let (mode, object) = (fields.next(), fields.next());
-        if mode == Some(b"120000") {
+        if mode != Some(b"160000") {
             let object = std::str::from_utf8(object.expect("an object id")).expect("an object id");
-            links.push((
-                root.join(path_from_bytes(path)),
-                git(root, &["cat-file", "-p", object]),
-            ));
+
+            blobs.push(Tracked {
+                path: root.join(path_from_bytes(path)),
+                link: mode == Some(b"120000"),
+                bytes: git(root, &["cat-file", "-p", object]),
+            });
         }
     }
 
-    links
+    blobs
 }
 
 /// What Git prints for `args` in `root`. A failure names the arguments and the repository with every

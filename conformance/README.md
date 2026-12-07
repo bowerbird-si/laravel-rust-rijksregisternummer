@@ -76,13 +76,13 @@ its own, not with the port's parser, so that a parser bug cannot hide a number. 
 digits are right must be for a year from 2090 on under every base that fits, or for a calendar date that
 does not exist; a wrong check digit or a sequence of 000 or 999 is relied on too.
 
-The scan is a heuristic backstop, not a proof. It reads every file Git tracks (hidden files and lock
-files included), through the raw bytes of its path, so a name that is not UTF-8 is read like any other,
-and every new file that is neither ignored nor hidden. Three texts of each are read for a number: the
-file's name, its contents, and the target of a link, which Git stores itself and which is read from the
-index, so a link that points nowhere is covered too. Names and link targets are decoded like file
-contents. Decimal digits of any script are read from the table of `unicode-general-category`, a
-dev-dependency, so they follow its Unicode version. It
+The scan is a heuristic backstop, not a proof, and a plain guard on the repository. What Git tracks is
+read from the index, hidden files and lock files included: each file's blob as it is staged or committed,
+and each link's target, so the checkout cannot differ from what is scanned and a link that points
+nowhere is covered. A path is read through the raw bytes of its name, so a name that is not UTF-8 is
+read like any other. A file that is not added yet is read from the checkout when it is neither ignored
+nor hidden. Names, link targets and contents are decoded alike. Decimal digits of any script are read
+from the table of `unicode-general-category`, a dev-dependency, so they follow its Unicode version. It
 fails on 11 digits in the grouping of a register number, on 11 digits in another grouping or inside a
 longer run when their check digits are right on either base (it does not trust the port's verdict on a
 date), on decimal digits of any script, and on the same shapes written with `\x`, `\u`, octal or percent
