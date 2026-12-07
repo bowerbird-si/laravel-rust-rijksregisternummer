@@ -1,7 +1,7 @@
 {
     "generated_by": {
         "generator": "conformance/php/generate.php",
-        "php": "8.4.27",
+        "php": "8.5.12",
         "packages": {
             "setbased/exception": "2.6.0",
             "setbased/rijksregisternummer": "1.6.1"
@@ -303,7 +303,7 @@
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'93091700377' is not a valid identification number"
+                "message": "'#' is not a valid identification number"
             }
         },
         {
@@ -314,7 +314,7 @@
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'٩٣٠٩١٧٠٠٣٧٧' is not a valid identification number"
+                "message": "'#' is not a valid identification number"
             }
         },
         {
@@ -331,7 +331,7 @@
                     }
                 ],
                 "error": "UnexpectedValueException",
-                "message": "'93091700377' is not a valid identification number"
+                "message": "'#' is not a valid identification number"
             }
         },
         {
@@ -341,7 +341,7 @@
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'9309/1700377' is not a valid identification number"
+                "message": "'#/#' is not a valid identification number"
             }
         },
         {
@@ -351,7 +351,7 @@
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'93091700377\t' is not a valid identification number"
+                "message": "'#\t' is not a valid identification number"
             }
         },
         {
@@ -361,7 +361,7 @@
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'abc93091700377' is not a valid identification number"
+                "message": "'abc#' is not a valid identification number"
             }
         },
         {
@@ -371,7 +371,7 @@
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'9309170037' is not a valid identification number"
+                "message": "'#' is not a valid identification number"
             }
         },
         {
@@ -381,7 +381,7 @@
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'930917003777' is not a valid identification number"
+                "message": "'#' is not a valid identification number"
             }
         },
         {
@@ -391,7 +391,7 @@
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'93091700378' is not a valid identification number"
+                "message": "'#' is not a valid identification number"
             }
         },
         {
@@ -431,7 +431,7 @@
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'04023000102' is not a valid identification number"
+                "message": "'#' is not a valid identification number"
             }
         },
         {
@@ -441,17 +441,17 @@
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'95091700025' is not a valid identification number"
+                "message": "'#' is not a valid identification number"
             }
         },
         {
             "id": "construct-impossible-month",
             "input": {
-                "value": "83131700162"
+                "value": "93131700110"
             },
             "out": {
                 "error": "SetBased\\Exception\\FallenException",
-                "message": "Unknown or unexpected value '13' for 'month'."
+                "message": "Unknown or unexpected value '#' for 'month'."
             }
         },
         {
@@ -474,7 +474,7 @@
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'93091700377\r\n' is not a valid identification number"
+                "message": "'#\r\n' is not a valid identification number"
             }
         },
         {
@@ -484,7 +484,7 @@
             },
             "out": {
                 "error": "UnexpectedValueException",
-                "message": "'\n93091700377' is not a valid identification number"
+                "message": "'\n#' is not a valid identification number"
             }
         }
     ]

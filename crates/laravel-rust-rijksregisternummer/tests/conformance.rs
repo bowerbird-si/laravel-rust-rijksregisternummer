@@ -32,26 +32,135 @@ fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("..")
 }
 
+/// How many cases each group has. A case that disappears fails here, before a test can pass without it.
+const CASE_COUNTS: [(&str, usize); 6] = [
+    ("clean", 18),
+    ("format", 12),
+    ("validate", 43),
+    ("inspect", 33),
+    ("create", 36),
+    ("construct", 43),
+];
+
+/// The cases of a fixture group, each `(id, input, out)`, after checking the shape the generator writes.
+/// A case is exactly `{ id, input, out }`; its id starts with the group's name and appears once; its
+/// input is there, written as null when PHP takes none; and its `out` is one recorded outcome, or, for
+/// `create`, exactly `helper`, `object` and `checkDigits`, or, for `inspect`, the value itself under
+/// `machineFormat` and an outcome for every other getter.
+/// An outcome is `{ value }` or `{ error, message }`, with `warnings` allowed. A failure names the group,
+/// the case and the key, never a value.
 fn fixtures(group: &str) -> Vec<(String, Value, Value)> {
     let path = repo_root()
         .join("conformance/fixtures")
         .join(format!("{group}.json"));
     let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {path:?}: {e}"));
     let fixture: Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("parse {path:?}: {e}"));
+    fn shape(group: &str, what: &str) -> ! {
+        panic!("{group}.json: {what}")
+    }
+    let names = |value: &Value, what: &str| -> Vec<String> {
+        let mut names: Vec<String> = value
+            .as_object()
+            .unwrap_or_else(|| shape(group, &format!("{what} is not an object")))
+            .keys()
+            .filter(|name| name.as_str() != "warnings")
+            .cloned()
+            .collect();
+        names.sort();
+        names
+    };
     assert_eq!(fixture["group"], group, "{group}.json is about another group");
-
-    fixture["cases"]
+    assert!(
+        fixture["generated_by"]["php"].is_string(),
+        "{group}.json: no PHP version in the provenance"
+    );
+    let cases = fixture["cases"]
         .as_array()
-        .expect("cases")
+        .unwrap_or_else(|| shape(group, "cases is not an array"));
+    let expected = CASE_COUNTS
         .iter()
-        .map(|entry| {
-            (
-                entry["id"].as_str().expect("id").to_owned(),
-                entry["input"].clone(),
-                entry["out"].clone(),
-            )
-        })
-        .collect()
+        .find(|&&(name, _)| name == group)
+        .map_or_else(|| shape(group, "has no expected count"), |(_, count)| *count);
+    assert_eq!(cases.len(), expected, "{group}.json: case count");
+
+    let mut ids: Vec<&str> = Vec::new();
+    let mut checked = Vec::new();
+    for entry in cases {
+        assert!(
+            names(entry, "a case") == ["id", "input", "out"],
+            "{group}.json: a case is not exactly id, input and out"
+        );
+        let id = entry["id"]
+            .as_str()
+            .unwrap_or_else(|| shape(group, "a case has no id"));
+        assert!(
+            id.starts_with(&format!("{group}-")),
+            "{group}.json: case {id} does not start with the group"
+        );
+        assert!(!ids.contains(&id), "{group}.json: case {id} appears twice");
+        ids.push(id);
+        assert!(
+            entry.get("input").is_some(),
+            "case {id}: no input; write null when PHP takes none"
+        );
+        let out = &entry["out"];
+        if group == "create" {
+            assert!(
+                names(out, "out") == ["checkDigits", "helper", "object"],
+                "case {id}: out is not helper, object and checkDigits"
+            );
+            for name in ["object", "checkDigits"] {
+                outcome(&out[name], id, name);
+            }
+            // The helper's value is followed by what PHP's isValid() says of it.
+            let mut helper = names(&out["helper"], "helper");
+            if helper.first().map(String::as_str) == Some("isValid") {
+                outcome(&out["helper"]["isValid"], id, "isValid");
+                helper.remove(0);
+            }
+            assert!(
+                helper == ["value"] || helper == ["error", "message"],
+                "case {id}: helper is not one recorded outcome"
+            );
+        } else if group == "inspect" {
+            let getters = out
+                .as_object()
+                .unwrap_or_else(|| shape(group, "out is not an object"));
+            assert!(!getters.is_empty(), "case {id}: out has no getter");
+            // `machineFormat` is the value itself; every other getter is a recorded outcome.
+            assert!(
+                out["machineFormat"].is_string(),
+                "case {id}: machineFormat is not a string"
+            );
+            for (getter, recorded) in getters {
+                if getter != "machineFormat" {
+                    outcome(recorded, id, getter);
+                }
+            }
+        } else {
+            outcome(out, id, "out");
+        }
+        checked.push((id.to_owned(), entry["input"].clone(), out.clone()));
+    }
+
+    checked
+}
+
+/// Whether `value` is one recorded outcome: `{ value }` or `{ error, message }`, with `warnings` allowed.
+fn outcome(value: &Value, id: &str, at: &str) {
+    let Some(object) = value.as_object() else {
+        panic!("case {id}: {at} is not an object")
+    };
+    let mut names: Vec<&str> = object
+        .keys()
+        .map(String::as_str)
+        .filter(|name| *name != "warnings")
+        .collect();
+    names.sort();
+    assert!(
+        names == ["error", "message"] || names == ["value"],
+        "case {id}: {at} is not one recorded outcome"
+    );
 }
 
 /// The string PHP returned, which must be a success.
@@ -92,9 +201,9 @@ fn passed_or_unknown(year: u16, month: u8, day: u8) -> bool {
 /// Reads a birthday the way PHP's `create()` reads one: `YYYY-MM-DD`. Garbage is rejected here, where
 /// PHP reads it as zeros.
 ///
-/// A birthday from a date that has passed, or from an unknown year, is never built: the guard fails. Such
-/// numbers are raw in the fixtures and have no create case.
-fn birthday_from_fixture(text: &str) -> Result<Birthday, RrnError> {
+/// A birthday from a date that has passed, or from an unknown year, is never built: the guard fails and
+/// names the case. Such numbers are raw in the fixtures and have no create case.
+fn birthday_from_fixture(id: &str, text: &str) -> Result<Birthday, RrnError> {
     let bytes = text.as_bytes();
     let shaped = bytes.len() == 10
         && bytes[4] == b'-'
@@ -110,7 +219,7 @@ fn birthday_from_fixture(text: &str) -> Result<Birthday, RrnError> {
     let (year, month, day) = (pair(0) * 100 + pair(2), pair(5) as u8, pair(8) as u8);
     assert!(
         !passed_or_unknown(year, month, day),
-        "a fixture birthday must not be a date that has passed or an unknown year"
+        "case {id}: a fixture birthday must not be a date that has passed or an unknown year"
     );
 
     Birthday::new(year, month, day)
@@ -172,8 +281,9 @@ fn format_matches_php() {
     let mut checked = 0;
     for (id, input, out) in fixtures("format") {
         match (input.as_str(), out["value"].as_str()) {
-            // PHP returns null for null; the port has no null.
-            (None, None) => assert_eq!(format(""), ""),
+            // PHP returns null for null; the port has no null. Both nulls are written out: the loader
+            // refuses a case without an input.
+            (None, None) if input.is_null() && out["value"].is_null() => assert_eq!(format(""), ""),
             // PHP's `$` anchor accepts one trailing newline and drops it; the port returns the input.
             (Some(input), Some(php)) if id == "format-trailing-newline" => {
                 assert_same!(php, "93.09.17-003.77", "case {id}");
@@ -320,7 +430,7 @@ fn create_matches_php_and_rejects_what_php_accepts() {
         }
         let sequence = u16::try_from(sequence).expect("sequence fits in a u16");
 
-        match birthday_from_fixture(birthday) {
+        match birthday_from_fixture(&id, birthday) {
             Ok(birthday) => match Rijksregisternummer::create(birthday, sequence, kind) {
                 Ok(number) => {
                     assert_same!(
@@ -370,7 +480,7 @@ fn create_matches_php_and_rejects_what_php_accepts() {
                     assert_eq!(out["object"]["error"], UNEXPECTED_VALUE, "case {id}");
                     assert_eq!(error, RrnError::InvalidDateFormat, "case {id}");
                 }
-                // PHP takes the third and fourth character of the year, so it made the number of
+                // PHP takes the third and fourth byte of the year, so it made the number of
                 // 2099-10-19: a valid number that reads with another century. The helper returns it as a
                 // string and the object without an error.
                 "create-year-2199" => {
@@ -387,15 +497,16 @@ fn create_matches_php_and_rejects_what_php_accepts() {
                     assert_eq!(error, RrnError::YearOutOfRange { actual: 1899 }, "case {id}");
                 }
                 // PHP read the thirteenth month and returned a number isValid() throws on. So does the
-                // object's constructor, with the same exception.
+                // object's constructor, with the same exception. The year is one nobody has been born in
+                // yet: the month alone is not relied on.
                 "create-invalid-month-13" => {
-                    assert_same!(php_value(&out["checkDigits"], &id), "62", "case {id}");
+                    assert_same!(php_value(&out["checkDigits"], &id), "10", "case {id}");
                     assert_eq!(out["helper"]["isValid"]["error"], FALLEN, "case {id}");
                     assert_eq!(out["object"]["error"], FALLEN, "case {id}");
                     assert_eq!(
                         error,
                         RrnError::InvalidDate {
-                            year: 1983,
+                            year: 2093,
                             month: 13,
                             day: 17
                         },

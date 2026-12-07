@@ -1,7 +1,7 @@
 {
     "generated_by": {
         "generator": "conformance/php/generate.php",
-        "php": "8.4.27",
+        "php": "8.5.12",
         "packages": {
             "setbased/exception": "2.6.0",
             "setbased/rijksregisternummer": "1.6.1"
@@ -443,7 +443,7 @@
                 },
                 "object": {
                     "error": "UnexpectedValueException",
-                    "message": "'04023000102' is not a valid identification number"
+                    "message": "'#' is not a valid identification number"
                 },
                 "checkDigits": {
                     "value": "02"
@@ -466,7 +466,7 @@
                 },
                 "object": {
                     "error": "UnexpectedValueException",
-                    "message": "'01022900166' is not a valid identification number"
+                    "message": "'#' is not a valid identification number"
                 },
                 "checkDigits": {
                     "value": "66"
@@ -489,7 +489,7 @@
                 },
                 "object": {
                     "error": "UnexpectedValueException",
-                    "message": "'04043100183' is not a valid identification number"
+                    "message": "'#' is not a valid identification number"
                 },
                 "checkDigits": {
                     "value": "83"
@@ -512,7 +512,7 @@
                 },
                 "object": {
                     "error": "UnexpectedValueException",
-                    "message": "'95091700025' is not a valid identification number"
+                    "message": "'#' is not a valid identification number"
                 },
                 "checkDigits": {
                     "value": "25"
@@ -535,7 +535,7 @@
                 },
                 "object": {
                     "error": "UnexpectedValueException",
-                    "message": "'95091799993' is not a valid identification number"
+                    "message": "'#' is not a valid identification number"
                 },
                 "checkDigits": {
                     "value": "93"
@@ -545,24 +545,24 @@
         {
             "id": "create-invalid-month-13",
             "input": {
-                "birthday": "1983-13-17",
+                "birthday": "2093-13-17",
                 "sequence": 1,
                 "type": 1
             },
             "out": {
                 "helper": {
-                    "value": "83131700162",
+                    "value": "93131700110",
                     "isValid": {
                         "error": "SetBased\\Exception\\FallenException",
-                        "message": "Unknown or unexpected value '13' for 'month'."
+                        "message": "Unknown or unexpected value '#' for 'month'."
                     }
                 },
                 "object": {
                     "error": "SetBased\\Exception\\FallenException",
-                    "message": "Unknown or unexpected value '13' for 'month'."
+                    "message": "Unknown or unexpected value '#' for 'month'."
                 },
                 "checkDigits": {
-                    "value": "62"
+                    "value": "10"
                 }
             }
         },
@@ -582,7 +582,7 @@
                 },
                 "object": {
                     "error": "UnexpectedValueException",
-                    "message": "'00000099968' is not a valid identification number"
+                    "message": "'#' is not a valid identification number"
                 },
                 "checkDigits": {
                     "value": "68"
@@ -605,7 +605,7 @@
                 },
                 "object": {
                     "error": "UnexpectedValueException",
-                    "message": "'99023099801' is not a valid identification number"
+                    "message": "'#' is not a valid identification number"
                 },
                 "checkDigits": {
                     "value": "01"
@@ -671,7 +671,7 @@
                 },
                 "object": {
                     "error": "UnexpectedValueException",
-                    "message": "'00000099968' is not a valid identification number"
+                    "message": "'#' is not a valid identification number"
                 },
                 "checkDigits": {
                     "value": "68"
@@ -694,7 +694,7 @@
                 },
                 "object": {
                     "error": "UnexpectedValueException",
-                    "message": "'950917-99752' is not a valid identification number"
+                    "message": "'#-#' is not a valid identification number"
                 },
                 "checkDigits": {
                     "value": "52"
@@ -717,7 +717,7 @@
                 },
                 "object": {
                     "error": "UnexpectedValueException",
-                    "message": "'950917-0126' is not a valid identification number"
+                    "message": "'#-#' is not a valid identification number"
                 },
                 "checkDigits": {
                     "value": "26"
@@ -740,7 +740,7 @@
                 },
                 "object": {
                     "error": "UnexpectedValueException",
-                    "message": "'950917100092' is not a valid identification number"
+                    "message": "'#' is not a valid identification number"
                 },
                 "checkDigits": {
                     "value": "92"
@@ -757,15 +757,15 @@
             "out": {
                 "helper": {
                     "error": "SetBased\\Exception\\FallenException",
-                    "message": "Unknown or unexpected value '0' for 'type'."
+                    "message": "Unknown or unexpected value '#' for 'type'."
                 },
                 "object": {
                     "error": "SetBased\\Exception\\FallenException",
-                    "message": "Unknown or unexpected value '0' for 'type'."
+                    "message": "Unknown or unexpected value '#' for 'type'."
                 },
                 "checkDigits": {
                     "error": "SetBased\\Exception\\FallenException",
-                    "message": "Unknown or unexpected value '0' for 'type'."
+                    "message": "Unknown or unexpected value '#' for 'type'."
                 }
             }
         },
@@ -779,15 +779,15 @@
             "out": {
                 "helper": {
                     "error": "SetBased\\Exception\\FallenException",
-                    "message": "Unknown or unexpected value '3' for 'type'."
+                    "message": "Unknown or unexpected value '#' for 'type'."
                 },
                 "object": {
                     "error": "SetBased\\Exception\\FallenException",
-                    "message": "Unknown or unexpected value '3' for 'type'."
+                    "message": "Unknown or unexpected value '#' for 'type'."
                 },
                 "checkDigits": {
                     "error": "SetBased\\Exception\\FallenException",
-                    "message": "Unknown or unexpected value '3' for 'type'."
+                    "message": "Unknown or unexpected value '#' for 'type'."
                 }
             }
         },
@@ -801,15 +801,15 @@
             "out": {
                 "helper": {
                     "error": "SetBased\\Exception\\FallenException",
-                    "message": "Unknown or unexpected value '-1' for 'type'."
+                    "message": "Unknown or unexpected value '-#' for 'type'."
                 },
                 "object": {
                     "error": "SetBased\\Exception\\FallenException",
-                    "message": "Unknown or unexpected value '-1' for 'type'."
+                    "message": "Unknown or unexpected value '-#' for 'type'."
                 },
                 "checkDigits": {
                     "error": "SetBased\\Exception\\FallenException",
-                    "message": "Unknown or unexpected value '-1' for 'type'."
+                    "message": "Unknown or unexpected value '-#' for 'type'."
                 }
             }
         }

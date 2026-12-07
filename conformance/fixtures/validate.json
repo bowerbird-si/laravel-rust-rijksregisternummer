@@ -1,7 +1,7 @@
 {
     "generated_by": {
         "generator": "conformance/php/generate.php",
-        "php": "8.4.27",
+        "php": "8.5.12",
         "packages": {
             "setbased/exception": "2.6.0",
             "setbased/rijksregisternummer": "1.6.1"
@@ -221,10 +221,10 @@
         },
         {
             "id": "validate-impossible-month-throws",
-            "input": "83131700162",
+            "input": "93131700110",
             "out": {
                 "error": "SetBased\\Exception\\FallenException",
-                "message": "Unknown or unexpected value '13' for 'month'."
+                "message": "Unknown or unexpected value '#' for 'month'."
             }
         },
         {

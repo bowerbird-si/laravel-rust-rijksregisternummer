@@ -4,7 +4,7 @@
 // provenance header. Each fixture entry is self-contained: { id, input, out }.
 //
 // Every register number comes from the made-up inputs in spec(): nothing is copied from the upstream tests or
-// documentation. Cases refer to those numbers by key ({ "$number": "rrn-male-1983" }) or to a derivation by name
+// documentation. Cases refer to those numbers by key ({ "$number": "rrn-main" }) or to a derivation by name
 // ({ "$gen": "a_human" }), and fixtures/synthetic.json maps every number and derived literal to its inputs.
 
 declare(strict_types=1);
@@ -144,8 +144,9 @@ function spec(): array
         'unknown-year-sequence-999' => ['2000-00-99', 999, $rrn, 'invalid'],
         // The same on the 1900 base.
         'unknown-year-1900-sequence-999' => ['1900-00-99', 999, $rrn, 'invalid'],
-        // A number isValid() can't inspect: the month is outside the four bands.
-        'invalid-month-13' => ['1983-13-17', 1, $rrn, 'throws'],
+        // A number isValid() can't inspect: the month is outside the four bands. The year is one nobody has
+        // been born in yet, because the month alone is not relied on.
+        'invalid-month-13' => ['2093-13-17', 1, $rrn, 'throws'],
         // Inputs PHP's create() should refuse: a birthday that is not a date, and a year outside 1900-2099.
         'birthday-garbage' => ['not-a-date', 999, $rrn, 'invalid'],
         // PHP makes a number for it: for a date that does not exist one isValid() rejects.
@@ -379,7 +380,7 @@ function attempt(callable $fn): array
                 E_DEPRECATED, E_USER_DEPRECATED => 'deprecated',
                 default => (string)$severity,
             },
-            'message' => $message,
+            'message' => without_digits($message),
         ];
 
         return true;
@@ -399,12 +400,24 @@ function result(callable $fn): array
 {
     $attempt = attempt($fn);
     if (!$attempt['ok']) {
-        return warnings_of($attempt) + ['error' => $attempt['error'], 'message' => $attempt['message']];
+        // PHP's messages quote the input. No digit of it is kept, so a fixture never repeats a number.
+        return warnings_of($attempt) + ['error' => $attempt['error'], 'message' => without_digits($attempt['message'])];
     }
 
     return warnings_of($attempt) + ['value' => $attempt['value']];
 }
 
+/** `text` with every run of digits, of any script, replaced by a number sign. Nothing is kept of text that is not UTF-8. */
+function without_digits(string $text): string
+{
+    if (!preg_match('//u', $text)) {
+        return '';
+    }
+
+    return preg_replace('/\p{Nd}+/u', '#', $text);
+}
+
+/** The `warnings` key when PHP warned, and nothing otherwise. */
 function warnings_of(array $attempt): array
 {
     return $attempt['warnings'] === [] ? [] : ['warnings' => $attempt['warnings']];
