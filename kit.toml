@@ -2,8 +2,8 @@
 # `kit upgrade` updates [kit]; the rest is yours. Reference: the kit's README.
 
 [kit]
-version = "0.3.4"
-commit = "d753fa5ea89c1a4a6c37b797eb5e91ba0b92e33f"
+version = "0.3.8"
+commit = "2db68313b812d75de3931337e05a6d81c6f70fd7"
 
 [package]
 name = "laravel-rust-rijksregisternummer"
