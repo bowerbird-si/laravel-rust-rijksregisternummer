@@ -6,12 +6,13 @@
 //! nothing in it is typed by hand. A literal that is not listed fails these tests with its file and line,
 //! never with its digits.
 //!
-//! Two rules keep every listed number from being anyone's. A valid number is for a birth date that has not
-//! happened yet, in a year from 2090 on. Every other number is one the register never assigns: a date that
-//! does not exist with a day of 31 or less, a sequence of 000 or 999, a month outside the four bands, or a
-//! wrong check digit. The rule looks at the date of a valid number first; no sequence number excuses a
-//! date that has passed. [`unassignable`] applies it to every number the registry lists, to every value
-//! derived from one and to every 11 digits found inside such a value, whatever the value's origin.
+//! Two rules keep every listed number from being anyone's. A number whose check digits are right is for a
+//! date that has not happened yet, in a year from 2090 on, whichever base its check digits select. Every
+//! other number is one the register does not assign: a wrong check digit, a sequence of 000 or 999, or a
+//! calendar date that does not exist with a day of 31 or less. [`unassignable`] decides with arithmetic of
+//! its own, not with the port's parser, and it looks at every reading's date before anything else. It runs
+//! on every number the registry lists, on every value derived from one and on every 11 digits found inside
+//! such a value, whatever the value's origin.
 //!
 //! The registry cannot hold a value its inputs do not explain: [`php_create`] recomputes every number from
 //! its inputs as PHP's `create()` does, and [`derived_value`] every derived value from the number it names.
@@ -22,8 +23,10 @@
 //! at run time that no scan for literals can see, so [`past_birthdays`] fails on each of them it can read.
 //!
 //! The scan is a heuristic backstop, not a proof. It reads every file Git tracks, hidden files and lock
-//! files included, their names, and every new file that is neither ignored nor hidden. What it finds, and
-//! what it cannot find, is listed on [`literals`] and on [`past_birthdays`].
+//! files included, through the raw bytes of its path, and every new file that is neither ignored nor
+//! hidden. A file's name is decoded like its contents. What the scan finds, and what it cannot find, is
+//! listed on [`literals`] and on [`past_birthdays`]. A failure message shows a path with every digit
+//! replaced.
 
 #![allow(clippy::expect_used)]
 
@@ -159,22 +162,107 @@ fn birthday_parts(birthday: &str) -> Option<(u16, u8, u8)> {
     Some((pair(0)? * 100 + pair(2)?, pair(5)? as u8, pair(8)? as u8))
 }
 
-/// Whether 11 digits are a number the register does not assign.
+/// Whether 11 ASCII digits are a number the register does not assign.
 ///
-/// A valid number is unassignable when it is for a year from 2090 on. An invalid one is unassignable for
-/// the reasons this repository relies on: a wrong check digit, a month outside the four bands, a sequence
-/// outside 001 to 998, or a date that does not exist with a day of 31 or less. A day above 31 is not one
-/// of those: the register itself uses such day codes when it creates a number for a person whose birth
-/// date is unknown, so PHP's "invalid" does not mean "never issued" there.
+/// The decision uses this file's own arithmetic, not the port's parser: a parser bug must not be able to
+/// hide a number. A number whose check digits are wrong on both bases is not issued. A sequence of 000 or
+/// 999 is not issued. Otherwise every reading whose check digits are right must be for a date that cannot
+/// be anyone's: a calendar date that does not exist, with a month of 1 to 12 and a day of 31 or less, or a
+/// year from 2090 on. Nothing else is relied on: not a month outside the four bands, and not a day above
+/// 31, which the register issues for a person whose birth date is unknown.
 fn unassignable(digits: &str) -> bool {
-    match Rijksregisternummer::from_machine(digits) {
-        Ok(number) => number.birth_year().is_some_and(|year| year >= NOT_YET_BORN),
-        Err(
-            RrnError::InvalidChecksum | RrnError::InvalidMonth { .. } | RrnError::SequenceOutOfRange { .. },
-        ) => true,
-        Err(RrnError::InvalidDate { day: 1..=31, .. }) => true,
-        Err(_) => false,
+    let Some(parts) = Parts::read(digits) else {
+        return true;
+    };
+    if matches!(parts.sequence, 0 | 999) {
+        return true;
     }
+
+    [true, false]
+        .into_iter()
+        .filter(|&born_19xx| parts.check_is_right(born_19xx))
+        .all(|born_19xx| parts.date_is_nobodys(born_19xx))
+}
+
+/// The parts of 11 ASCII digits, read by position, with the check arithmetic of the register.
+struct Parts {
+    year_digits: u8,
+    month: u8,
+    day: u8,
+    sequence: u16,
+    check: u8,
+    first_nine: u64,
+}
+
+impl Parts {
+    /// `None` when `digits` is not 11 ASCII digits.
+    fn read(digits: &str) -> Option<Self> {
+        let bytes = digits.as_bytes();
+        if bytes.len() != 11 || !bytes.iter().all(u8::is_ascii_digit) {
+            return None;
+        }
+        let number = |from: usize, to: usize| {
+            bytes[from..to]
+                .iter()
+                .fold(0u64, |number, &byte| number * 10 + u64::from(byte - b'0'))
+        };
+
+        Some(Self {
+            year_digits: u8::try_from(number(0, 2)).expect("two digits"),
+            month: u8::try_from(number(2, 4)).expect("two digits"),
+            day: u8::try_from(number(4, 6)).expect("two digits"),
+            sequence: u16::try_from(number(6, 9)).expect("three digits"),
+            check: u8::try_from(number(9, 11)).expect("two digits"),
+            first_nine: number(0, 9),
+        })
+    }
+
+    /// Whether the check digits are those of the first nine digits on a base: 97 minus the remainder of
+    /// the nine digits, with a 2 in front for the 2000 base, divided by 97.
+    fn check_is_right(&self, born_19xx: bool) -> bool {
+        let number = if born_19xx {
+            self.first_nine
+        } else {
+            2_000_000_000 + self.first_nine
+        };
+
+        self.check == u8::try_from(97 - number % 97).expect("at most 97")
+    }
+
+    /// Whether the date of a reading cannot be anyone's: a calendar date that does not exist, or a year
+    /// from 2090 on. Only an encoded month of 1 to 12 is read as a calendar month; for any other month
+    /// nothing is relied on but the year.
+    fn date_is_nobodys(&self, born_19xx: bool) -> bool {
+        let year = u16::from(self.year_digits) + if born_19xx { 1900 } else { 2000 };
+        if year >= NOT_YET_BORN {
+            return true;
+        }
+
+        (1..=12).contains(&self.month)
+            && (1..=31).contains(&self.day)
+            && !date_exists(year, self.month, self.day)
+    }
+}
+
+/// Whether a calendar date exists, for a month of 1 to 12 and a day of 1 to 31.
+fn date_exists(year: u16, month: u8, day: u8) -> bool {
+    let leap = year.is_multiple_of(4) && !year.is_multiple_of(100) || year.is_multiple_of(400);
+    let days = [
+        31,
+        if leap { 29 } else { 28 },
+        31,
+        30,
+        31,
+        30,
+        31,
+        31,
+        30,
+        31,
+        30,
+        31,
+    ];
+
+    day <= days[usize::from(month - 1)]
 }
 
 /// Whether a port must never build this birthday. A number made from a date that has passed, or from an unknown
@@ -436,11 +524,17 @@ struct Files {
     fresh: Vec<PathBuf>,
 }
 
-#[test]
-fn every_register_number_in_the_repository_is_registered() {
-    let registered = registered(&load(SYNTHETIC));
-    let root = repo_root();
-    let files = source_files(&root);
+/// Reads every file of `root` that the scan covers and fails on the first number or `Birthday` that is
+/// not allowed there. A message names a file and a line, with every digit of the path replaced, and never
+/// the digits of what it found.
+///
+/// A tracked file is opened through the raw bytes of its path, so a name that is not UTF-8 is read like
+/// any other. A tracked file that is not UTF-8 text must be gone, be a symlink, or be listed in
+/// [`BINARY_FILES`]; anything else fails, so no file is skipped without being read. Returns the files
+/// that were read.
+fn scan(root: &Path, registered: &Registered) -> Vec<PathBuf> {
+    let files = source_files(root);
+    let shown = |path: &Path| masked(&path.strip_prefix(root).unwrap_or(path).display().to_string());
     let mut read = Vec::new();
     for (path, tracked) in files
         .tracked
@@ -448,47 +542,64 @@ fn every_register_number_in_the_repository_is_registered() {
         .map(|path| (path, true))
         .chain(files.fresh.iter().map(|path| (path, false)))
     {
-        let shown = path.strip_prefix(&root).unwrap_or(path);
-        // A file's name can hold a number too. The path is shown with its digits replaced.
-        if let Some((line, shape)) = unregistered(&path.to_string_lossy(), &registered).first() {
+        // A file's name can hold a number, written with escapes like any text. In lossy text a byte that
+        // is not UTF-8 becomes a replacement character, and a digit stays a digit.
+        let name = path.to_string_lossy();
+        let in_name: Vec<_> = unregistered(&name, registered)
+            .into_iter()
+            .chain(unregistered(&decoded(&name), registered))
+            .collect();
+        if let Some((line, shape)) = in_name.first() {
             panic!(
                 "{}:{line}: {shape} in a file name that the registry does not list",
-                masked(&shown.display().to_string())
+                shown(path)
             );
         }
         let Ok(text) = fs::read_to_string(path) else {
-            // Not on disk any more, or a symlink: nothing of ours to read. A tracked file that is not
-            // UTF-8 text has to be listed as binary, because the scan cannot look inside it.
+            // A tracked file that is not UTF-8 text has to be listed as binary, because the scan cannot
+            // look inside it. A file that is not on disk any more, or a symlink, has nothing to read.
             let gone = fs::symlink_metadata(path).is_err();
-            let listed = BINARY_FILES.iter().any(|name| shown.to_string_lossy() == *name);
+            let relative = path.strip_prefix(root).unwrap_or(path);
+            let listed = BINARY_FILES
+                .iter()
+                .any(|name| relative.to_string_lossy() == *name);
             assert!(
                 !tracked || gone || path.is_symlink() || listed,
                 "{}: not UTF-8 text, so the scan cannot read it; add it to BINARY_FILES only if it is a \
                  binary that cannot hold a number",
-                masked(&shown.display().to_string())
+                shown(path)
             );
             continue;
         };
         read.push(path.clone());
-        let shapes: Vec<_> = unregistered(&text, &registered)
+        let shapes: Vec<_> = unregistered(&text, registered)
             .into_iter()
-            .chain(unregistered(&decoded(&text), &registered))
+            .chain(unregistered(&decoded(&text), registered))
             .collect();
         if let Some((line, shape)) = shapes.first() {
             panic!(
-                "{}:{line}: {shape} that conformance/fixtures/synthetic.json does not list; \
-                 every register number must come from a made-up input",
-                shown.display()
+                "{}:{line}: {shape} that conformance/fixtures/synthetic.json does not list; every \
+                 register number must come from a made-up input",
+                shown(path)
             );
         }
         if let Some((line, shape)) = past_birthdays(&text).first() {
             panic!(
                 "{}:{line}: {shape}; a test or a doc may only build a Birthday from a year from 2090 on, \
                  or from an input the port refuses",
-                shown.display()
+                shown(path)
             );
         }
     }
+
+    read
+}
+
+#[test]
+fn every_register_number_in_the_repository_is_registered() {
+    let registered = registered(&load(SYNTHETIC));
+    let root = repo_root();
+    let read = scan(&root, &registered);
     // A scan that read nothing would pass above, so these files must have been read.
     for name in [
         "README.md",
@@ -550,6 +661,167 @@ fn a_file_name_is_scanned_too() {
         masked(&format!("docs/{MADE_UP}/{stranger}-{fullwidth}.md")),
         "docs/###########/###########-###########.md"
     );
+}
+
+/// A Git repository in a directory of its own, removed when it goes out of scope.
+struct Scratch(PathBuf);
+
+impl Scratch {
+    /// An empty repository named after the test. What an earlier run left behind is removed first.
+    fn git_repo(test: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!("rrn-scan-{}-{test}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("a scratch directory");
+        let scratch = Self(dir);
+        scratch.git(&["init", "-q"]);
+
+        scratch
+    }
+
+    fn git(&self, args: &[&str]) {
+        let output = Command::new("git")
+            .current_dir(&self.0)
+            .args(args)
+            .output()
+            .expect("run git");
+        assert!(
+            output.status.success(),
+            "git {} failed in the scratch repository",
+            args.join(" ")
+        );
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// A number with right check digits, for a year from 2090 on, that no case made: `MADE_UP` with another
+/// sequence number. It is built here and never written down in the repository.
+fn stranger() -> String {
+    let first_nine = format!("{}004", &MADE_UP[..6]);
+    let number: u64 = first_nine.parse().expect("digits");
+
+    format!("{first_nine}{:02}", 97 - (2_000_000_000 + number) % 97)
+}
+
+/// The message of the panic that `run` raises. The panic itself is not printed.
+fn panic_message<T: std::fmt::Debug>(run: impl FnOnce() -> T) -> String {
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let payload = std::panic::catch_unwind(std::panic::AssertUnwindSafe(run));
+    std::panic::set_hook(hook);
+    let payload = payload.expect_err("the scan must fail");
+
+    match payload.downcast::<String>() {
+        Ok(message) => *message,
+        Err(payload) => (*payload.downcast::<&str>().expect("a message")).to_owned(),
+    }
+}
+
+#[test]
+#[cfg(unix)]
+fn a_tracked_file_whose_name_is_not_utf8_is_read() {
+    use std::os::unix::ffi::OsStrExt as _;
+
+    let registered = registered(&load(SYNTHETIC));
+    let scratch = Scratch::git_repo("not-utf8");
+    let name = PathBuf::from(std::ffi::OsStr::from_bytes(b"notes-\xff.md"));
+    let path = scratch.0.join(&name);
+    fs::write(&path, "nothing to see").expect("write the file");
+    scratch.git(&["add", "-A"]);
+
+    // Git lists the file with the bytes of its name, and the scan reads it like any other file.
+    assert!(
+        source_files(&scratch.0).tracked.contains(&path),
+        "the file is not listed for the scan"
+    );
+    assert_eq!(scan(&scratch.0, &registered), vec![path.clone()]);
+
+    fs::write(&path, format!("x {} y", stranger())).expect("write the file");
+    let message = panic_message(|| scan(&scratch.0, &registered));
+    assert!(message.contains("notes-"), "{message}");
+    assert!(!message.contains(&stranger()), "{message}");
+}
+
+#[test]
+fn every_failure_message_shows_the_path_with_its_digits_replaced() {
+    let registered = registered(&load(SYNTHETIC));
+    let scratch = Scratch::git_repo("masked-path");
+    // The directory's name holds a listed number; the file holds one that is not listed.
+    let dir = scratch.0.join(format!("docs/{MADE_UP}"));
+    fs::create_dir_all(&dir).expect("a directory");
+    fs::write(dir.join("x.md"), format!("x {} y", stranger())).expect("write the file");
+    scratch.git(&["add", "-A"]);
+
+    let message = panic_message(|| scan(&scratch.0, &registered));
+    assert!(
+        message.starts_with(&masked(&format!("docs/{MADE_UP}/x.md"))),
+        "{message}"
+    );
+    assert!(!message.contains(MADE_UP), "{message}");
+    assert!(!message.contains(&stranger()), "{message}");
+}
+
+#[test]
+fn a_file_name_written_with_escapes_is_read_decoded() {
+    let registered = registered(&load(SYNTHETIC));
+    let scratch = Scratch::git_repo("encoded-name");
+    let encoded: String = stranger().bytes().map(|byte| format!("%{byte:02X}")).collect();
+    fs::write(scratch.0.join(format!("{encoded}.md")), "nothing to see").expect("write the file");
+    scratch.git(&["add", "-A"]);
+
+    let message = panic_message(|| scan(&scratch.0, &registered));
+    assert!(
+        message.contains("in a file name that the registry does not list"),
+        "{message}"
+    );
+    assert!(!message.contains(&stranger()), "{message}");
+}
+
+/// The parts of a date, without check digits, to read a date as the rule does.
+fn date_parts(year_digits: u8, month: u8, day: u8) -> Parts {
+    Parts {
+        year_digits,
+        month,
+        day,
+        sequence: 1,
+        check: 0,
+        first_nine: 0,
+    }
+}
+
+#[test]
+fn the_rule_decides_with_its_own_arithmetic() {
+    // `MADE_UP` has the check digits of the 2000 base and not of the 1900 base.
+    let main = Parts::read(MADE_UP).expect("11 digits");
+    assert!(main.check_is_right(false) && !main.check_is_right(true));
+    assert!(unassignable(MADE_UP));
+    // Wrong on both bases.
+    let wrong = Parts::read(WRONG_CHECK).expect("11 digits");
+    assert!(!wrong.check_is_right(true) && !wrong.check_is_right(false));
+    assert!(unassignable(WRONG_CHECK));
+    // A date that has passed is nobody's only when it is a calendar date that does not exist.
+    assert!(!date_parts(83, 9, 17).date_is_nobodys(true));
+    assert!(date_parts(99, 2, 30).date_is_nobodys(true));
+    assert!(date_parts(99, 2, 29).date_is_nobodys(true));
+    assert!(!date_parts(4, 2, 29).date_is_nobodys(true));
+    // A day above 31 and a month outside 1 to 12 are relied on for nothing but the year.
+    assert!(!date_parts(83, 9, 99).date_is_nobodys(true));
+    assert!(!date_parts(83, 13, 17).date_is_nobodys(true));
+    assert!(date_parts(93, 13, 17).date_is_nobodys(false));
+    // The raw numbers of the registry are unassignable because of their sequence.
+    let synthetic = load(SYNTHETIC);
+    for key in [
+        "sequence-999-1900",
+        "sequence-zero",
+        "unknown-year-1900-sequence-999",
+    ] {
+        let value = synthetic["numbers"][key]["value"].as_str().expect("a value");
+        assert!(unassignable(value), "{key}");
+    }
 }
 
 /// The digits of `MADE_UP` in the human format.
@@ -622,13 +894,14 @@ fn the_scanner_finds_a_form_that_starts_inside_a_run_of_digits() {
     let shaped = format!("120{}", human(WRONG_CHECK));
     assert!(
         literals(&shaped).contains(&(1, "a yy.mm.dd-nnn.cc form", WRONG_CHECK.to_owned())),
-        "{shaped}"
+        "a form that starts inside a run of digits"
     );
-    // A valid one is found by its shape and as 11 digits in a row.
-    assert_eq!(
-        shapes(&format!("x 12{} y", human(MADE_UP))),
-        vec![(1, MADE_UP.to_owned())]
-    );
+    // A valid one is found by its shape and as 11 digits in a row. The 11 digits that start one place
+    // earlier have right check digits too, so they are found as well: the scan does not trust the port's
+    // verdict on a date.
+    let found = shapes(&format!("x 12{} y", human(MADE_UP)));
+    assert!(found.contains(&(1, MADE_UP.to_owned())));
+    assert!(found.contains(&(1, format!("2{}", &MADE_UP[..10]))));
 }
 
 #[test]
@@ -648,23 +921,18 @@ fn the_scanner_finds_every_separator_and_grouping() {
         &WRONG_CHECK[9..11],
     ];
     // The standard grouping with any separator between the groups, a character of another script
-    // included, and also when the number is not valid.
+    // included, also when the number is not valid and when the separator is more than one byte.
     for separator in [
-        ":", "|", "_", "/", " ", ".", ",", "\u{2212}", "\u{a0}", "\u{2011}",
+        ":", "|", "_", "/", " ", ".", ",", "\u{2212}", "\u{a0}", "\u{2011}", "\u{66c}",
     ] {
-        let text = format!(
-            "{}{separator}{}{separator}{}{separator}{}{separator}{}",
-            groups[0], groups[1], groups[2], groups[3], groups[4]
-        );
-        assert_eq!(shapes(&text), vec![(1, MADE_UP.to_owned())], "{text:?}");
+        for (groups, digits) in [(&groups, MADE_UP), (&wrong, WRONG_CHECK)] {
+            let text = format!(
+                "{}{separator}{}{separator}{}{separator}{}{separator}{}",
+                groups[0], groups[1], groups[2], groups[3], groups[4]
+            );
+            assert_eq!(shapes(&text), vec![(1, digits.to_owned())], "a standard grouping");
+        }
     }
-    assert_eq!(
-        shapes(&format!(
-            "{} {}:{}|{}.{}",
-            wrong[0], wrong[1], wrong[2], wrong[3], wrong[4]
-        )),
-        vec![(1, WRONG_CHECK.to_owned())]
-    );
     // Any other grouping is found when the number is valid, and not when it is not.
     assert_eq!(
         shapes(&format!(
@@ -684,9 +952,13 @@ fn the_scanner_finds_every_separator_and_grouping() {
 
 #[test]
 fn the_scanner_finds_a_valid_number_inside_a_longer_run() {
-    assert_eq!(shapes(&format!("0032{MADE_UP}")), vec![(1, MADE_UP.to_owned())]);
+    // Every window of a longer run that has right check digits is found, whatever the port says of its
+    // date.
+    let found = shapes(&format!("0032{MADE_UP}"));
+    assert!(found.contains(&(1, MADE_UP.to_owned())));
+    assert!(found.contains(&(1, format!("2{}", &MADE_UP[..10]))));
     assert_eq!(shapes(&format!("{MADE_UP}7")), vec![(1, MADE_UP.to_owned())]);
-    // A longer run without a valid number in it is not one.
+    // A longer run without right check digits in it is not one.
     assert_eq!(shapes(&format!("{WRONG_CHECK}1")), vec![]);
 }
 
@@ -747,6 +1019,16 @@ fn the_scanner_decodes_escaped_digits() {
         .map(|digit| format!("\\u{{{:x}}}", 0x0660 + digit.to_digit(10).expect("a digit")))
         .collect();
     assert_eq!(shapes(&decoded(&arabic)), vec![(1, MADE_UP.to_owned())]);
+    // Digits of another script, each byte percent-encoded.
+    let arabic_utf8: String = MADE_UP.chars().map(arabic_indic).collect();
+    let percent_arabic: String = arabic_utf8.bytes().map(|byte| format!("%{byte:02x}")).collect();
+    assert_eq!(shapes(&decoded(&percent_arabic)), vec![(1, MADE_UP.to_owned())]);
+    // An underscore inside a Unicode escape, as Rust allows.
+    let underscored: String = MADE_UP
+        .bytes()
+        .map(|byte| format!("\\u{{0_{byte:02x}}}"))
+        .collect();
+    assert_eq!(shapes(&decoded(&underscored)), vec![(1, MADE_UP.to_owned())]);
     // Decoding keeps the lines.
     assert_eq!(
         shapes(&decoded(&format!("first\n{escaped}"))),
@@ -757,7 +1039,7 @@ fn the_scanner_decodes_escaped_digits() {
 #[test]
 fn the_scanner_leaves_dates_and_hashes_alone() {
     for text in ["2026-12-05-123", "2024-01-15T12:30:00Z", "v1.2.3"] {
-        assert_eq!(shapes(text), vec![], "{text:?}");
+        assert_eq!(shapes(text), vec![], "not a register number");
     }
     // A commit id or a crate checksum: 40 or 64 hexadecimal characters with a letter in it.
     let checksum = format!("abc{MADE_UP}{}", "d".repeat(50));
@@ -787,7 +1069,11 @@ fn no_birthday_is_built_from_a_passed_date() {
         "Birthday::from_str(\"2093-09-17\")".to_owned(),
         "\"2093-09-17\".parse::<Birthday>()".to_owned(),
     ] {
-        assert_eq!(past_birthdays(&text), vec![], "{text}");
+        assert_eq!(
+            past_birthdays(&text),
+            vec![],
+            "an input the port refuses, or a year from 2090 on"
+        );
     }
     // A month outside the calendar is refused by the port, and must not panic in the scan.
     assert_eq!(
@@ -809,8 +1095,15 @@ fn no_birthday_is_built_from_a_passed_date() {
         format!("Birthday::Date(SimpleDate::from_iso(\"{}-02-29\")?)", 2000),
         format!("Birthday::from_str(\"{}-02-29\")", 2000),
         format!("let b: Birthday = \"{}-02-29\".parse::<Birthday>()?;", 2000),
+        // A line break before the parenthesis, and a year in hexadecimal.
+        format!("Birthday::new (\n    {before},\n    9,\n    17\n)"),
+        format!("Birthday::new(0x{:x}, 9, 17)", before),
     ] {
-        assert_eq!(past_birthdays(&text), passed_on, "{text}");
+        assert_eq!(
+            past_birthdays(&text),
+            passed_on,
+            "a date that has passed, in a spelling the scan reads"
+        );
     }
     assert_eq!(
         past_birthdays(&format!("Birthday::YearUnknown {{ day: {} }}", 1)),
@@ -872,10 +1165,14 @@ fn usable(year: i64, month: i64, day: i64) -> Option<&'static str> {
 /// Every `Birthday` in `text` that is built from inputs the port accepts, with line numbers.
 ///
 /// Read: `Birthday::new(...)`, `Birthday::Date(SimpleDate::new(...))`,
-/// `Birthday::Date(SimpleDate::from_iso("..."))`, `Birthday::MonthUnknown { year: ..., day: ... }`,
-/// `Birthday::YearUnknown { day: ... }`, `Birthday::from_str("...")` and `"...".parse::<Birthday>()`.
-/// Not read: a `Birthday` from variables, a `SimpleDate` that is built apart from the `Birthday`, a
-/// number in a `Birthday`-like name this list does not know, or a date split over two literals.
+/// `Birthday::Date(SimpleDate::from_iso("..."))`, `Birthday::MonthUnknown { year: ..., day: ... }` and
+/// `Birthday::YearUnknown { day: ... }`. The numbers are Rust integer literals: a radix prefix and
+/// underscores are allowed. Whitespace, a line break included, may stand before a parenthesis.
+/// `Birthday::from_str("...")` and `"...".parse::<Birthday>()` are read too, although `Birthday` has no
+/// `FromStr`: they are refused in case such a spelling is ever added.
+/// Not read: a `Birthday` from variables or constants, a `SimpleDate` that is built apart from the
+/// `Birthday`, a number in a `Birthday`-like name this list does not know, or a date split over two
+/// literals.
 fn past_birthdays(text: &str) -> Vec<(usize, &'static str)> {
     const CONSTRUCTIONS: [(&[u8], u8); 6] = [
         (b"Birthday::new", 0),
@@ -922,36 +1219,49 @@ fn find(bytes: &[u8], needle: &[u8], from: usize) -> Option<usize> {
         .map(|at| from + at)
 }
 
-/// The index after any whitespace at `from`, when the byte there is `open`.
+/// The index of the first byte at `from` that is not ASCII whitespace, when that byte is `open`. A line
+/// break may stand before a parenthesis, as in code split over lines.
 fn after_whitespace(bytes: &[u8], from: usize, open: u8) -> Option<usize> {
     let rest = &bytes[from..];
-    let skipped = rest
-        .iter()
-        .take_while(|&&byte| byte == b' ' || byte == b'\t')
-        .count();
+    let skipped = rest.iter().take_while(|byte| byte.is_ascii_whitespace()).count();
 
     (rest.get(skipped) == Some(&open)).then_some(from + skipped)
 }
 
-/// The three integer literals at the start of `bytes`, as in `(2091, 9, 17)`. An underscore inside a
-/// number is allowed, as in Rust.
+/// The Rust integer literal at the start of `bytes` and its length in bytes: an optional minus sign, a
+/// radix prefix (`0x`, `0o`, `0b`) and digits, with underscores allowed as in Rust.
+fn int_literal(bytes: &[u8]) -> Option<(i64, usize)> {
+    let (negative, rest) = match bytes.strip_prefix(b"-") {
+        Some(rest) => (true, rest),
+        None => (false, bytes),
+    };
+    let (radix, digits) = match rest {
+        [b'0', b'x', rest @ ..] => (16, rest),
+        [b'0', b'o', rest @ ..] => (8, rest),
+        [b'0', b'b', rest @ ..] => (2, rest),
+        _ => (10, rest),
+    };
+    let end = digits
+        .iter()
+        .position(|byte| !byte.is_ascii_alphanumeric() && *byte != b'_')
+        .unwrap_or(digits.len());
+    let text = String::from_utf8_lossy(&digits[..end]).replace('_', "");
+    let number = i64::from_str_radix(&text, radix).ok()?;
+
+    Some((
+        if negative { -number } else { number },
+        bytes.len() - digits.len() + end,
+    ))
+}
+
+/// The three integer literals at the start of `bytes`, as in `(2091, 9, 17)`, each a Rust integer literal.
 fn three_ints(mut bytes: &[u8]) -> Option<[i64; 3]> {
     let mut ints = [0i64; 3];
     for (index, slot) in ints.iter_mut().enumerate() {
         let rest = bytes.trim_ascii_start();
-        let digits = rest.strip_prefix(b"-").unwrap_or(rest);
-        let end = digits
-            .iter()
-            .position(|byte| !byte.is_ascii_digit() && *byte != b'_')?;
-        if end == 0 {
-            return None;
-        }
-        *slot = std::str::from_utf8(&digits[..end])
-            .ok()?
-            .replace('_', "")
-            .parse()
-            .ok()?;
-        bytes = &digits[end..];
+        let (value, length) = int_literal(rest)?;
+        *slot = value;
+        bytes = &rest[length..];
         if index < 2 {
             bytes = bytes.trim_ascii_start().strip_prefix(b",")?;
         }
@@ -970,20 +1280,8 @@ fn int_field(bytes: &[u8], name: &[u8]) -> Option<i64> {
         if !own_word || after.first() != Some(&b':') {
             continue;
         }
-        let after = after[1..].trim_ascii_start();
-        let end = after
-            .iter()
-            .position(|byte| !byte.is_ascii_digit() && *byte != b'_')
-            .unwrap_or(after.len());
-        if end == 0 {
-            return None;
-        }
 
-        return std::str::from_utf8(&after[..end])
-            .ok()?
-            .replace('_', "")
-            .parse()
-            .ok();
+        return int_literal(after[1..].trim_ascii_start()).map(|(value, _)| value);
     }
 
     None
@@ -1006,10 +1304,7 @@ fn date_of(after: &[u8]) -> Option<&'static str> {
 /// The date in the string literal after an opening parenthesis: whitespace, then `"YYYY-MM-DD"`.
 fn quoted_date(bytes: &[u8], from: usize) -> Option<[i64; 3]> {
     let rest = &bytes[from..];
-    let skipped = rest
-        .iter()
-        .take_while(|&&byte| byte == b' ' || byte == b'\t')
-        .count();
+    let skipped = rest.iter().take_while(|byte| byte.is_ascii_whitespace()).count();
 
     iso_date(&rest[skipped..])
 }
@@ -1040,26 +1335,30 @@ fn string_before(bytes: &[u8], at: usize) -> Option<[i64; 3]> {
 
 /// The register-number shapes in `text`: the line, what it looks like and its 11 ASCII digits.
 ///
+/// Every character is read as one byte first ([`fold`]), so a separator of several bytes counts as one
+/// and a line break keeps its place.
+///
 /// Found:
 ///
 /// - a run of exactly 11 digits, valid or not;
 /// - 11 digits that follow each other with only a separator between them (see [`is_separator`]), when
-///   they are a valid number: inside a longer run of digits, or in any grouping;
-/// - `yy.mm.dd-nnn.cc` with any such separator at the four places, also when it is not a valid
-///   number or starts inside a longer run of digits;
+///   their check digits are right on either base: inside a longer run of digits, or in any grouping
+///   without commas. This is decided by [`Parts`], not by the port, so a number the port rejects for its
+///   date or its sequence is found too;
+/// - `yy.mm.dd-nnn.cc` with any such separator at the four places, a comma included, also when its check
+///   digits are wrong or it starts inside a longer run of digits;
 /// - decimal digits of any script, alone or mixed with ASCII digits, read as ASCII digits.
 ///
-/// Also found, in a second pass: the same shapes written with `\xNN`, `\uNNNN`, `\u{NNNN}`, an octal or a
-/// percent-encoded escape for each digit.
+/// Also found, in a second pass over the decoded text ([`decoded`]): the same shapes written with an
+/// escape for each digit or each byte.
 ///
 /// Not found: a number split over two literals or two lines; a number inside a token of exactly 40 or 64
 /// hexadecimal characters with a letter in it (a commit id or a checksum), which is left out on purpose;
 /// and anything in a file that is not UTF-8 text. The scan is a heuristic backstop: it does not prove
 /// that a file holds no number, it fails on the shapes it recognises.
 fn literals(text: &str) -> Vec<(usize, &'static str, String)> {
-    let read = ascii_digits(text);
     // Commit ids and checksums hold runs of digits by chance: blank them. Every other byte stays.
-    let bytes = blank_hashes(read.as_bytes());
+    let bytes = blank_hashes(&fold(&ascii_digits(text)));
     let mut found = Vec::new();
     let mut index = 0;
     while index < bytes.len() {
@@ -1134,61 +1433,86 @@ fn blank_hashes(bytes: &[u8]) -> Vec<u8> {
     blanked
 }
 
-/// The shapes in a run of digits and the separators between them.
+/// The shapes in a run of digits and the separators between them. A comma stands between numbers, not
+/// between the groups of one number: the form `yy.mm.dd-nnn.cc` is read with commas, and what follows a
+/// comma is looked at on its own, so a list of small numbers is not read as one number.
 fn group_shapes(bytes: &[u8], range: Range<usize>) -> Vec<(usize, &'static str, String)> {
     let group = &bytes[range.clone()];
     let line = |index: usize| line_of(bytes, range.start + index);
     let mut found = Vec::new();
-    // The form at every place: inside a longer run of digits too, and when the number is not valid.
+    // The form at every place: inside a longer run of digits too, and when the check digits are wrong.
     for index in 0..group.len() {
         if let Some(digits) = human_shape_at(group, index) {
             found.push((line(index), "a yy.mm.dd-nnn.cc form", digits));
         }
     }
+    let mut start = 0;
+    for end in (0..=group.len()).filter(|&end| end == group.len() || group[end] == b',') {
+        adjacencies(&group[start..end], start, &line, &mut found);
+        start = end + 1;
+    }
+
+    found
+}
+
+/// The shapes among the digits of `part`, which starts `offset` bytes into its run: a run of exactly 11
+/// digits, and 11 digits that follow each other with only separators between them when their check
+/// digits are right on either base.
+fn adjacencies(
+    part: &[u8],
+    offset: usize,
+    line: &impl Fn(usize) -> usize,
+    found: &mut Vec<(usize, &'static str, String)>,
+) {
     // Where each digit is, and how long the run of digits it is in is.
     let mut positions = Vec::new();
     let mut lengths = Vec::new();
     let mut index = 0;
-    while index < group.len() {
-        if group[index].is_ascii_digit() {
+    while index < part.len() {
+        if part[index].is_ascii_digit() {
             let start = index;
-            while index < group.len() && group[index].is_ascii_digit() {
+            while index < part.len() && part[index].is_ascii_digit() {
                 positions.push(index);
                 index += 1;
             }
             let length = index - start;
             if length == 11 {
-                found.push((line(start), "11 digits", ascii(&group[start..index])));
+                found.push((line(offset + start), "11 digits", ascii(&part[start..index])));
             }
             lengths.extend(std::iter::repeat_n(length, length));
         } else {
             index += 1;
         }
     }
-    // 11 digits that follow each other with only separators between them are a number when they are
-    // valid. A run of exactly 11 digits is reported above, valid or not.
+    // 11 digits that follow each other with only separators between them are a number when their check
+    // digits are right on either base. A run of exactly 11 digits is reported above, right or not.
     for (window, run) in positions.windows(11).zip(lengths.windows(11)) {
         let whole_run = window[10] - window[0] == 10 && run[0] == 11;
-        let digits: Vec<u8> = window.iter().map(|&position| group[position]).collect();
-        if !whole_run && is_valid_digits(&digits) {
+        let digits: Vec<u8> = window.iter().map(|&position| part[position]).collect();
+        if !whole_run && has_right_check_digits(&digits) {
             found.push((
-                line(window[0]),
-                "a valid number in a longer run or another grouping",
+                line(offset + window[0]),
+                "a number with right check digits in a longer run or another grouping",
                 ascii(&digits),
             ));
         }
     }
-    found
 }
 
-/// Whether 11 digit characters are a valid number.
-fn is_valid_digits(digits: &[u8]) -> bool {
-    std::str::from_utf8(digits).is_ok_and(is_valid)
+/// Whether 11 digit characters have the check digits of a number on either base. [`Parts`] decides, not
+/// the port: a number the port rejects for its date or its sequence is still found.
+fn has_right_check_digits(digits: &[u8]) -> bool {
+    std::str::from_utf8(digits)
+        .ok()
+        .and_then(Parts::read)
+        .is_some_and(|parts| parts.check_is_right(true) || parts.check_is_right(false))
 }
 
 /// What may stand between the groups of a register number: a space, a tab, a dot, a comma, a dash, a
-/// slash, an underscore, a colon, a pipe, or any byte of a character in another script. A line break, a
-/// quote or a bracket ends the group, so two literals next to each other are not read as one number.
+/// slash, an underscore, a colon, a pipe, or any character that is not ASCII, each as one byte (see
+/// [`fold`]). An ASCII line break, quote or bracket ends the group, so two literals next to each other
+/// are not read as one number. A comma separates the groups of the form `yy.mm.dd-nnn.cc` only: what
+/// follows it is looked at on its own ([`group_shapes`]).
 fn is_separator(byte: u8) -> bool {
     byte >= 0x80
         || matches!(
@@ -1222,29 +1546,59 @@ fn ascii(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
-/// `text` with the escapes that can write a digit decoded: `\xNN`, `\uNNNN`, `\u{NNNN}`, an octal `\NNN`
-/// and a percent-encoded `%NN`. A decoded character that is not a decimal digit becomes a space, so the
-/// digits of an escaped number stand together and the lines stay where they are.
+/// `text` with one byte per character: an ASCII character is its byte, a line separator of another
+/// script is a line break, and any other character that is not ASCII is one separator byte. So a
+/// separator of several bytes counts as one, and lines keep their place.
+fn fold(text: &str) -> Vec<u8> {
+    text.chars()
+        .map(|character| {
+            if character.is_ascii() {
+                u8::try_from(u32::from(character)).expect("an ASCII character")
+            } else if matches!(character, '\u{2028}' | '\u{2029}' | '\u{85}') {
+                b'\n'
+            } else {
+                b'|'
+            }
+        })
+        .collect()
+}
+
+/// `text` with the escapes that can write a digit decoded: `\xNN`, `\uNNNN`, `\u{NNNN}` with underscores
+/// allowed as in Rust, an octal `\NNN`, and a percent-encoded `%NN`. Percent escapes that follow each
+/// other are read together, so they can write a character of several bytes. The result has as many bytes
+/// as `text`: a decoded character that is not a decimal digit becomes spaces, and so does what is left
+/// of an escape, so the digits of an escaped number stand together and the lines stay where they are.
 fn decoded(text: &str) -> String {
     let bytes = text.as_bytes();
+    let hex = |at: usize| bytes.get(at).and_then(|byte| (*byte as char).to_digit(16));
     let value = |start: usize, length: usize, radix: u32| -> Option<char> {
         let digits = bytes.get(start..start + length)?;
-        if digits.iter().any(|&byte| !(byte as char).is_digit(radix)) {
+        if digits
+            .iter()
+            .any(|&byte| !(byte as char).is_digit(radix) && byte != b'_')
+        {
             return None;
         }
 
-        char::from_u32(u32::from_str_radix(std::str::from_utf8(digits).ok()?, radix).ok()?)
+        let number = digits
+            .iter()
+            .filter(|&&byte| byte != b'_')
+            .try_fold(0u32, |number, &byte| {
+                number
+                    .checked_mul(radix)
+                    .and_then(|number| number.checked_add((byte as char).to_digit(radix)?))
+            })?;
+
+        char::from_u32(number)
     };
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut index = 0;
-    while index < bytes.len() {
-        let (character, length) = match bytes[index] {
-            b'%' => (value(index + 1, 2, 16), 3),
+    // What stands at `index`: the character it writes, when it is a decimal digit, and its length.
+    let escape = |index: usize| -> (Option<char>, usize) {
+        match bytes[index] {
             b'\\' => match bytes.get(index + 1) {
                 Some(b'x') => (value(index + 2, 2, 16), 4),
                 Some(b'u') if bytes.get(index + 2) == Some(&b'{') => {
-                    // At most six hexadecimal digits, then the closing brace.
-                    let close = (index + 3..(index + 9).min(bytes.len()))
+                    // Hexadecimal digits and underscores, then the closing brace: at most 21 bytes.
+                    let close = (index + 3..(index + 24).min(bytes.len()))
                         .take_while(|&at| bytes[at] != b'}')
                         .last();
                     match close {
@@ -1259,16 +1613,54 @@ fn decoded(text: &str) -> String {
                 _ => (None, 0),
             },
             _ => (None, 0),
-        };
+        }
+    };
+    let mut out: Vec<u8> = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'%' {
+            // Percent escapes that follow each other can write one character of several bytes.
+            let mut end = index;
+            let mut raw = Vec::new();
+            while bytes.get(end) == Some(&b'%') {
+                match (hex(end + 1), hex(end + 2)) {
+                    (Some(high), Some(low)) => {
+                        raw.push(u8::try_from(high * 16 + low).expect("two hexadecimal digits"));
+                        end += 3;
+                    }
+                    _ => break,
+                }
+            }
+            if end > index {
+                match std::str::from_utf8(&raw) {
+                    Ok(characters) => {
+                        for character in characters.chars() {
+                            if is_decimal_digit(character) {
+                                let mut buffer = [0; 4];
+                                out.extend_from_slice(character.encode_utf8(&mut buffer).as_bytes());
+                            } else {
+                                out.extend(std::iter::repeat_n(b' ', character.len_utf8()));
+                            }
+                        }
+                    }
+                    Err(_) => out.extend(std::iter::repeat_n(b' ', raw.len())),
+                }
+                out.resize(end, b' ');
+                index = end;
+                continue;
+            }
+        }
+        let (character, length) = escape(index);
         match character {
-            // A digit stays, in any script.
+            // A digit stays, in any script; what is left of the escape becomes spaces.
             Some(character) if is_decimal_digit(character) => {
                 let mut buffer = [0; 4];
                 out.extend_from_slice(character.encode_utf8(&mut buffer).as_bytes());
+                out.resize(index + length, b' ');
                 index += length;
             }
             Some(_) => {
-                out.push(b' ');
+                out.extend(std::iter::repeat_n(b' ', length));
                 index += length;
             }
             None => {
@@ -1306,7 +1698,9 @@ fn source_files(root: &Path) -> Files {
     }
 }
 
-/// The paths `git ls-files -z` lists for `args` in `root`, relative to `root`.
+/// The paths `git ls-files -z` lists for `args` in `root`, relative to `root`, with the bytes of each
+/// name as Git prints them. A name that is not UTF-8 is never converted with replacement characters: it
+/// has to be opened, and a converted path would not be.
 fn git_paths(root: &Path, args: &[&str]) -> Vec<PathBuf> {
     let output = Command::new("git")
         .current_dir(root)
@@ -1322,11 +1716,32 @@ fn git_paths(root: &Path, args: &[&str]) -> Vec<PathBuf> {
         String::from_utf8_lossy(&output.stderr)
     );
 
-    String::from_utf8_lossy(&output.stdout)
-        .split('\0')
+    output
+        .stdout
+        .split(|&byte| byte == 0)
         .filter(|path| !path.is_empty())
-        .map(PathBuf::from)
+        .map(path_from_bytes)
         .collect()
+}
+
+/// A path from the bytes of a name. On Unix every sequence of bytes is a name. Elsewhere only UTF-8 is,
+/// and a name that is not UTF-8 fails the scan: it cannot be read, so it must not be skipped.
+#[cfg(unix)]
+fn path_from_bytes(bytes: &[u8]) -> PathBuf {
+    use std::os::unix::ffi::OsStrExt as _;
+
+    PathBuf::from(std::ffi::OsStr::from_bytes(bytes))
+}
+
+#[cfg(not(unix))]
+fn path_from_bytes(bytes: &[u8]) -> PathBuf {
+    String::from_utf8(bytes.to_vec())
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| {
+            panic!(
+                "git ls-files listed a file name that is not UTF-8; the scan cannot read it on this platform"
+            )
+        })
 }
 
 fn is_hidden(path: &Path) -> bool {
