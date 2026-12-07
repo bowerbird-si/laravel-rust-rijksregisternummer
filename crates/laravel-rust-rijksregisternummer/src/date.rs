@@ -3,7 +3,7 @@
 use core::fmt;
 use core::str::FromStr;
 
-use crate::RrnError;
+use crate::{RrnError, born_2000};
 
 /// The first year a national register number can hold without ambiguity.
 pub const MIN_YEAR: u16 = 1900;
@@ -203,7 +203,7 @@ impl Birthday {
 
         Ok(Parts {
             year_digits: (year % 100) as u8,
-            born_2000: year >= 2000,
+            born_2000: born_2000(year),
             month,
             day,
         })

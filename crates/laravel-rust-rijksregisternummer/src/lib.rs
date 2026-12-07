@@ -42,7 +42,7 @@ mod date;
 
 pub use date::{Birthday, MAX_YEAR, MIN_YEAR, SimpleDate};
 
-use date::is_calendar_date;
+use date::{Parts, is_calendar_date};
 
 /// Errors returned when reading or creating a national register number.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -336,13 +336,13 @@ impl Rijksregisternummer {
 
     /// Creates a number from a birthday, a sequence number and a kind (PHP's `create()`).
     ///
-    /// PHP has two `create()` methods. The helper reads the year, month and day at fixed positions of the
-    /// birthday string and checks no format, so it returns a string for an empty birthday or one that is
-    /// not a date, for one that [`is_valid`] rejects, and for one that reads with another century. PHP's
-    /// object `create()` gives that string to its constructor, which throws when [`is_valid`] is false or
-    /// throws. A year outside 1900–2099 is no error in PHP: the number gets the third and fourth character
-    /// of the birthday as year digits. This takes a [`Birthday`] and returns an error in each of those
-    /// cases.
+    /// PHP has two `create()` methods. The helper reads the year, month and day at fixed byte offsets of
+    /// the birthday string and checks no format, so it returns a string for any input, an empty birthday
+    /// included, and throws only for a type that is not one of its four constants. That string can be a
+    /// number that [`is_valid`] rejects, or one that makes [`is_valid`] throw. PHP's object `create()`
+    /// gives it to its constructor, which throws in both cases. A year outside 1900–2099 is no error in
+    /// PHP: the number gets the third and fourth byte of the birthday as year digits. This takes a
+    /// [`Birthday`] and returns an error in each of those cases.
     ///
     /// # Errors
     ///
@@ -376,18 +376,11 @@ impl Rijksregisternummer {
 
     /// Checks 11 digit characters in PHP's order: check digits, month, date, sequence number.
     fn checked(digits: [u8; 11]) -> Result<Self, RrnError> {
-        let part1 = u64::from(two(digits, 0)) * 10_000_000
+        let first_nine = u64::from(two(digits, 0)) * 10_000_000
             + u64::from(two(digits, 2)) * 100_000
             + u64::from(two(digits, 4)) * 1_000
             + u64::from(three(digits, 6));
-        let check = u64::from(two(digits, 9));
-        let born_2000 = if check == 97 - part1 % 97 {
-            false
-        } else if check == 97 - (2_000_000_000 + part1) % 97 {
-            true
-        } else {
-            return Err(RrnError::InvalidChecksum);
-        };
+        let born_2000 = century_of(first_nine, two(digits, 9)).ok_or(RrnError::InvalidChecksum)?;
 
         let encoded_month = two(digits, 2);
         if Kind::from_encoded_month(encoded_month).is_none() {
@@ -530,7 +523,7 @@ impl Rijksregisternummer {
         self.kind() == Kind::SelfAssigned
     }
 
-    /// Whether the birthday is (at least partly) known (PHP's `isKnownBirthday()`).
+    /// Whether the month of birth is known (PHP's `isKnownBirthday()`).
     #[must_use]
     pub fn is_known_birthday(&self) -> bool {
         self.month().is_some()
@@ -615,7 +608,8 @@ impl<'de> serde::Deserialize<'de> for Rijksregisternummer {
 #[must_use]
 pub fn clean(input: &str, mode: CleanMode) -> String {
     let cleaned: Vec<u8> = input.bytes().filter(|&byte| !mode.removes(byte)).collect();
-    // Invariant: a mode removes ASCII bytes only, so what remains is still UTF-8.
+    // `Separators` removes ASCII separator bytes and leaves every other byte, so what remains is still
+    // UTF-8. `NonDigits` keeps the ASCII digit bytes only, so what remains is ASCII, which is UTF-8 too.
     match String::from_utf8(cleaned) {
         Ok(cleaned) => cleaned,
         Err(_) => unreachable!("removing ASCII bytes keeps the text valid"),
@@ -667,15 +661,37 @@ pub fn compute_check_digits(birthday: Birthday, sequence: u16, kind: Kind) -> Re
     if !(1..=998).contains(&sequence) {
         return Err(RrnError::SequenceOutOfRange { actual: sequence });
     }
-    let mut number = u64::from(parts.year_digits) * 10_000
-        + u64::from(parts.month + kind.month_offset()) * 100
-        + u64::from(parts.day);
-    if parts.born_2000 {
-        number += 2_000_000;
-    }
-    number = number * 1_000 + u64::from(sequence);
+    Ok(check_of(&parts, sequence, kind))
+}
 
-    Ok((97 - number % 97) as u8)
+/// The check digits of the number made from these parts: the nine digits of the year, the month with the
+/// kind's offset, the day and the sequence, on the base of the year.
+fn check_of(parts: &Parts, sequence: u16, kind: Kind) -> u8 {
+    let first_nine = u64::from(parts.year_digits) * 10_000_000
+        + u64::from(parts.month + kind.month_offset()) * 100_000
+        + u64::from(parts.day) * 1_000
+        + u64::from(sequence);
+
+    check_digits_of(first_nine, parts.born_2000)
+}
+
+/// The check digits of the first nine digits of a number: 97 minus the remainder of the nine digits
+/// divided by 97, with a 2 in front of them for a year from 2000 on.
+fn check_digits_of(first_nine: u64, born_2000: bool) -> u8 {
+    (97 - (u64::from(born_2000) * 2_000_000_000 + first_nine) % 97) as u8
+}
+
+/// On which base `check` is the check digits of `first_nine`: `false` for a year before 2000, `true`
+/// from 2000 on. As in PHP, the base for the years before 2000 is tried first. `None` when neither fits.
+fn century_of(first_nine: u64, check: u8) -> Option<bool> {
+    (check == check_digits_of(first_nine, false))
+        .then_some(false)
+        .or_else(|| (check == check_digits_of(first_nine, true)).then_some(true))
+}
+
+/// Whether the check digits of a number for `year` use the base for people born from 2000 on.
+pub(crate) fn born_2000(year: u16) -> bool {
+    year >= 2000
 }
 
 /// `yy.mm.dd-nnn.cc` for 11 digit characters.
@@ -750,7 +766,7 @@ mod tests {
         for case in cases {
             let error = case.unwrap_err();
             let shown = format!("{error} {error:?}");
-            assert!(!shown.contains(number), "{shown}");
+            assert!(!shown.contains(number), "a serde error must not show the number");
             assert_eq!(error.to_string(), "a national register number must be a string");
         }
 
@@ -764,7 +780,7 @@ mod tests {
         let error = serde_json::from_str::<Person>(&format!(r#"{{"national_register_number": {number}}}"#))
             .unwrap_err();
         let shown = format!("{error} {error:?}");
-        assert!(!shown.contains(number), "{shown}");
+        assert!(!shown.contains(number), "a serde error must not show the number");
     }
 
     #[test]
@@ -787,9 +803,52 @@ mod tests {
         );
         for error in [checksum, date] {
             let shown = format!("{error} {error:?}");
-            assert!(!shown.contains(wrong_check), "{shown}");
-            assert!(!shown.contains(impossible_date), "{shown}");
+            assert!(!shown.contains(wrong_check), "an error must not show the number");
+            assert!(
+                !shown.contains(impossible_date),
+                "an error must not show the number"
+            );
         }
+    }
+
+    #[test]
+    fn the_century_rule_is_the_same_for_making_and_for_reading_a_number() {
+        // The base follows the year: before 2000 without a 2 in front, from 2000 on with.
+        assert!(!born_2000(1999));
+        assert!(born_2000(2000));
+        // The raw number of 1983-09-17 with sequence 999, which the register does not assign, on the
+        // 1900 base; and one for 2093-09-17 with sequence 3 on the 2000 base.
+        assert_eq!(check_digits_of(830_917_999, false), 6);
+        assert_eq!(century_of(830_917_999, 6), Some(false));
+        assert_eq!(check_digits_of(930_917_003, true), 77);
+        assert_eq!(century_of(930_917_003, 77), Some(true));
+        // Wrong check digits on both bases.
+        assert_eq!(century_of(930_917_003, 78), None);
+        // The base for the years before 2000 is tried first, and it is the only one that fits: no nine
+        // digits have the same check digits on both.
+        for first_nine in 0..10_000_u64 {
+            assert_ne!(
+                check_digits_of(first_nine, false),
+                check_digits_of(first_nine, true)
+            );
+        }
+        assert_eq!(century_of(0, 97), Some(false));
+        // Making a number follows the same rule: the raw parts of 1983-09-17 on the 1900 base and of
+        // 2093-09-17 on the 2000 base. No birthday and no number is built here.
+        let raw = Parts {
+            year_digits: 83,
+            month: 9,
+            day: 17,
+            born_2000: false,
+        };
+        assert_eq!(check_of(&raw, 999, Kind::Rijksregisternummer), 6);
+        let future = Parts {
+            year_digits: 93,
+            month: 9,
+            day: 17,
+            born_2000: true,
+        };
+        assert_eq!(check_of(&future, 3, Kind::Rijksregisternummer), 77);
     }
 
     /// Builds a number past validation, to read getters on numbers the register never assigns. Every one

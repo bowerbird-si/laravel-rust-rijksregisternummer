@@ -50,12 +50,15 @@ async fn rule_accepts_valid_numbers_clean_or_dirty() {
     ] {
         assert!(
             rules.validate(&field(valid.into())).await.is_ok(),
-            "expected valid for {valid:?}"
+            "the rule accepts a valid number, clean or dirty"
         );
         let person = Person {
             national_register_number: valid.to_owned(),
         };
-        assert!(person.validate().await.is_ok(), "expected valid for {valid:?}");
+        assert!(
+            person.validate().await.is_ok(),
+            "the rule accepts a valid number, clean or dirty"
+        );
     }
 }
 
@@ -101,10 +104,13 @@ async fn missing_empty_and_blank_pass_unless_required() {
 
     // The framework treats an empty or whitespace-only string as blank, as Laravel does.
     for blank in ["", "   ", " \t "] {
-        assert!(rules.validate(&field(blank.into())).await.is_ok(), "{blank:?}");
+        assert!(
+            rules.validate(&field(blank.into())).await.is_ok(),
+            "the rule lets a blank pass"
+        );
         assert!(
             required.validate(&field(blank.into())).await.is_err(),
-            "{blank:?}"
+            "a required field refuses a blank"
         );
     }
 }
@@ -143,13 +149,19 @@ async fn the_derive_forms_shown_in_the_docs_behave_as_documented() {
         let person = RequiredPerson {
             national_register_number: invalid.to_owned(),
         };
-        assert!(person.validate().await.is_err(), "{invalid:?}");
+        assert!(
+            person.validate().await.is_err(),
+            "a required field refuses an invalid number"
+        );
     }
     for valid in ["93.09.17-003.77", "93091700377"] {
         let person = RequiredPerson {
             national_register_number: valid.to_owned(),
         };
-        assert!(person.validate().await.is_ok(), "{valid:?}");
+        assert!(
+            person.validate().await.is_ok(),
+            "a required field accepts a valid number"
+        );
     }
 
     // An Option<String> field is nullable: no value passes, a value is checked.
