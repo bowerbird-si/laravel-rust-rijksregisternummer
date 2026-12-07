@@ -221,9 +221,9 @@ A JSON number fails because the rule checks strings. Send register numbers as st
 loses a leading zero. A field is nullable when the derive field is an `Option<String>`, or with
 `Rules::nullable("national_register_number")`.
 
-The error message is "The national_register_number field must be a valid national register number.": it
-names the field, never the number. `RijksregisternummerRule::new().check(value)` checks a string
-directly, without a validator.
+The error message is "This field must be a valid national register number." It names no field and no
+value: a field inside a map has the submitted key in its name. `RijksregisternummerRule::new().check(value)`
+checks a string directly, without a validator.
 
 ## Keep the number out of logs
 

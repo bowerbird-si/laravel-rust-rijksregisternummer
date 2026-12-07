@@ -9,7 +9,7 @@ use laravel_rust_rijksregisternummer::RijksregisternummerRule;
 use serde::Serialize;
 
 const FIELD: &str = "national_register_number";
-const MESSAGE: &str = "The national_register_number field must be a valid national register number.";
+const MESSAGE: &str = "This field must be a valid national register number.";
 
 fn field(value: serde_json::Value) -> serde_json::Map<String, serde_json::Value> {
     let mut input = serde_json::Map::new();
@@ -63,7 +63,7 @@ async fn rule_accepts_valid_numbers_clean_or_dirty() {
 }
 
 #[tokio::test]
-async fn rule_rejects_invalid_numbers_with_a_message_naming_the_field() {
+async fn rule_rejects_invalid_numbers_with_a_fixed_message() {
     let rules = Rules::new().field(FIELD, [Rule::custom(RijksregisternummerRule::new())]);
     for invalid in [
         "93091700378",
@@ -77,7 +77,7 @@ async fn rule_rejects_invalid_numbers_with_a_message_naming_the_field() {
         let error = rules.validate(&field(invalid.into())).await.unwrap_err();
         assert!(
             error.to_string().contains(MESSAGE),
-            "the message does not name the field"
+            "the message is not the fixed text"
         );
         let person = Person {
             national_register_number: invalid.to_owned(),
@@ -87,6 +87,35 @@ async fn rule_rejects_invalid_numbers_with_a_message_naming_the_field() {
             "the rule accepted an invalid number"
         );
     }
+}
+
+#[tokio::test]
+async fn the_message_does_not_name_a_key_of_a_map() {
+    use laravel::validation::ValidationError;
+
+    // A field under a map has the submitted key in its name. Neither the key nor the value reaches the
+    // message. The framework still keys its error map by that name, which a view reads it by: a view
+    // must not print the key.
+    let rules = Rules::new()
+        .keyed("numbers")
+        .each_value("numbers", [Rule::custom(RijksregisternummerRule::new())]);
+    let mut numbers = serde_json::Map::new();
+    numbers.insert(
+        "93091700377".to_owned(),
+        serde_json::Value::String("93091700378".to_owned()),
+    );
+    let mut input = serde_json::Map::new();
+    input.insert("numbers".to_owned(), serde_json::Value::Object(numbers));
+
+    let Err(ValidationError::Invalid(errors)) = rules.validate(&input).await else {
+        unreachable!("the rule accepted an invalid number")
+    };
+    let messages: Vec<&str> = errors.errors().values().flatten().map(String::as_str).collect();
+    assert!(!messages.is_empty(), "the rule accepted an invalid number");
+    assert!(
+        messages.iter().all(|message| *message == MESSAGE),
+        "a message names the submitted key or the value"
+    );
 }
 
 #[tokio::test]

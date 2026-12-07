@@ -11,8 +11,11 @@ use crate::Rijksregisternummer;
 /// Following Laravel's own rules, a missing field or an empty string passes unless the field is also
 /// `required`; any other invalid string and a non-string value fail. A null value needs `nullable`.
 ///
-/// The error message names the field, never the number: a register number is personal data. When old
-/// input is flashed back to a form, leave this field out, as Laravel's `dontFlash` does.
+/// The error message is fixed text that names no field and no value: a register number is personal
+/// data, and the name of a field inside a map contains a key that was submitted. A custom message
+/// attached with `Rule::message` replaces it. Without a label set for the field, that message's
+/// `:attribute` is the field's path in words, submitted key included. When old input is flashed back
+/// to a form, leave this field out, as Laravel's `dontFlash` does.
 ///
 /// # Example
 ///
@@ -61,10 +64,7 @@ impl ValidationRule for RijksregisternummerRule {
         {
             Ok(())
         } else {
-            Err(RuleError::invalid(format!(
-                "The {} field must be a valid national register number.",
-                field.name
-            )))
+            Err(field.reject("This field must be a valid national register number."))
         }
     }
 }

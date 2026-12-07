@@ -79,7 +79,8 @@ fn main() -> Result<(), RrnError> {
 
 The PHP package has no Laravel rule. `RijksregisternummerRule` (feature `laravel`, on by default) is new
 in the port; [Getting started](getting-started.md#validate-request-input) shows how to use it and what
-passes. Its message is "The *field* field must be a valid national register number."
+passes. Its message is "This field must be a valid national register number.", the same for every field:
+it names no field, because the name of a field inside a map contains a key that was submitted.
 
 ## Privacy
 
@@ -90,8 +91,8 @@ never holds it. No error holds the whole number either: `InvalidDate` carries th
 string conversion, call `human_format()`. Serde serializes the human form on purpose and deserializes
 any form `parse` accepts; a value that is not a string fails with a fixed message, because the
 deserializer's own error would quote it. Hashing does not hide a number: the hasher receives every digit,
-and an unkeyed 64-bit hash is reversed by trying every number. The validation rule's message names the
-field, never the number; when old input is flashed back to a form, leave the field out.
+and an unkeyed 64-bit hash is reversed by trying every number. The validation rule's message is fixed
+text that names no field and no value; when old input is flashed back to a form, leave the field out.
 
 ## Differences
 

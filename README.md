@@ -85,9 +85,9 @@ struct Person {
 
 As with Laravel's own rules, a missing field or an empty or whitespace-only string passes unless the
 field is also `required`, and a null value passes only when the field is nullable (an `Option<String>`).
-Any other invalid string and any value that is not a string fail with "The national_register_number field
-must be a valid national register number." The message names the field, never the number. When you flash
-old input back to a form, leave this field out.
+Any other invalid string and any value that is not a string fail with "This field must be a valid national
+register number." The message names no field and no value: the name of a field inside a map contains a
+key that was submitted. When you flash old input back to a form, leave this field out.
 
 ## PHP parity
 
@@ -168,7 +168,7 @@ Rust equivalent.
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-38 tests · 185 PHP fixtures (counted by `kit readme`)
+39 tests · 185 PHP fixtures (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
