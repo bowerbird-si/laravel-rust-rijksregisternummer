@@ -22,6 +22,18 @@ used_in_bowerbird = false       # true only when Bowerbird runs it
 listed = false                  # true once the package's listing on oss.bowerbird.si is approved; the site lists only packages with true
 scorecard_badge = false         # true once an OpenSSF Scorecard report is published
 
+[[readme.related]]
+package = "laravel-rust-iban"
+why = "Validate IBAN bank accounts in Belgian onboarding and payroll flows"
+
+[[readme.related]]
+package = "laravel-rust-ogm"
+why = "structured payment references (OGM/VCS) for Belgian billing flows"
+
+[[readme.related]]
+package = "laravel-rust-disposable-domains"
+why = "Reject throwaway email domains on registration and identity forms"
+
 [ci]
 services = []                   # postgres, redis, mysql: started by `kit ci` in CI
 run_examples = ["quickstart"]

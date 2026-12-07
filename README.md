@@ -172,6 +172,9 @@ Rust equivalent.
 ## Related packages
 
 - [`laravel-go-rijksregisternummer`](https://github.com/bowerbird-si/laravel-go-rijksregisternummer): the Go version of this package.
+- [`laravel-rust-iban`](https://github.com/bowerbird-si/laravel-rust-iban) ([docs](https://oss.bowerbird.si/iban/)): validate IBAN bank accounts in Belgian onboarding and payroll flows.
+- [`laravel-rust-ogm`](https://github.com/bowerbird-si/laravel-rust-ogm) ([docs](https://oss.bowerbird.si/ogm/)): structured payment references (OGM/VCS) for Belgian billing flows.
+- [`laravel-rust-disposable-domains`](https://github.com/bowerbird-si/laravel-rust-disposable-domains): reject throwaway email domains on registration and identity forms.
 <!-- /kit:related -->
 
 ## Contributing
