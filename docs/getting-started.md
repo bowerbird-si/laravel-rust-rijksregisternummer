@@ -6,11 +6,13 @@ Every number on this page is synthetic, made from an invented birthday and seque
 
 ## Install
 
+The default `laravel` feature requires Laravel for Rust 0.3.
+
 Add the crate from crates.io:
 
 ```toml
 [dependencies]
-laravel-rust-rijksregisternummer = "0.1"
+laravel-rust-rijksregisternummer = "0.2"
 ```
 
 | Feature | Default | What it adds |

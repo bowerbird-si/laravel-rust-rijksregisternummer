@@ -1,0 +1,19 @@
+tagline = "Validate, format and create Belgian national register numbers."
+lead = "Parse national register numbers or bis numbers, check their dates and checksums, and validate form input with RijksregisternummerRule. The default `laravel` feature requires Laravel for Rust 0.3."
+install = "cargo add laravel-rust-rijksregisternummer@0.2"
+
+[[feature]]
+title = "Parse formatted input"
+text = "`Rijksregisternummer::parse` removes dots, dashes and spaces before checking the number."
+
+[[feature]]
+title = "Create from known parts"
+text = "Pass a validated birthday, sequence and number kind to `Rijksregisternummer::create` to compute the check digits."
+
+[[feature]]
+title = "Redacted by default"
+text = "`Display` and `Debug` mask the number. Use `human_format` or `machine_format` when you need the actual digits."
+
+[[feature]]
+title = "Laravel validation"
+text = "Use `RijksregisternummerRule` to validate strings in a `Validate` struct or a `Rules` builder."

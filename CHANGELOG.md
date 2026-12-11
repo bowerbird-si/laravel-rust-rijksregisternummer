@@ -6,6 +6,34 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
+Requires `laravel-rust` 0.3 (was 0.2).
+
+### Changed
+
+- **Breaking:** requires `laravel-rust` 0.3 (was 0.2).
+
+### Migration from 0.1
+
+Update the framework and package dependencies together.
+
+```toml
+# Before
+[dependencies]
+laravel-rust = "0.2"
+laravel-rust-rijksregisternummer = "0.1"
+```
+
+```toml
+# After
+[dependencies]
+laravel-rust = "0.3"
+laravel-rust-rijksregisternummer = "0.2"
+```
+
+If you use the crate without the default features, keep your feature settings.
+
 ## [0.1.0] - 2026-12-07
 
 First release: a port of [setbased/rijksregisternummer](https://github.com/SetBased/php-rijksregisternummer)

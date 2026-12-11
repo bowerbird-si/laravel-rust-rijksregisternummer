@@ -16,13 +16,13 @@ the validation rule needs Laravel for Rust. Behaviour is tested against fixtures
 `{:?}` never writes the number; `human_format()`, `machine_format()` and serde return it when you ask. Every
 number in this README and the guide is synthetic, made from an invented birthday and sequence number.
 
-**Status:** alpha. The first release is 0.1.0.
+**Status:** alpha.
 
 ## Quick start
 
 ```toml
 [dependencies]
-laravel-rust-rijksregisternummer = "0.1"
+laravel-rust-rijksregisternummer = "0.2"
 ```
 
 ```rust
@@ -152,7 +152,7 @@ Without Laravel for Rust, turn the default features off; the core (`Rijksregiste
 
 ```toml
 [dependencies]
-laravel-rust-rijksregisternummer = { version = "0.1", default-features = false }
+laravel-rust-rijksregisternummer = { version = "0.2", default-features = false }
 ```
 
 There is nothing to configure.
@@ -166,7 +166,7 @@ Rust equivalent.
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-rijksregisternummer` | `laravel-rust` 0.2 | 0.2.0 | 0.2.0 | 1.99 |
+| `laravel-rust-rijksregisternummer` | `laravel-rust` 0.3 | 0.3.0 | 0.3.0 | 1.99 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
