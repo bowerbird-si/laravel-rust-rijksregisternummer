@@ -1,5 +1,5 @@
 tagline = "Validate, format and create Belgian national register numbers."
-lead = "Parse national register numbers or bis numbers, check their dates and checksums, and validate form input with RijksregisternummerRule. The default `laravel` feature requires Laravel for Rust 0.3."
+lead = "Parse national register numbers or bis numbers, check their dates and checksums, and validate form input with RijksregisternummerRule. The default `laravel` feature requires Laravel for Rust 0.4."
 install = "cargo add laravel-rust-rijksregisternummer@0.2"
 
 [[feature]]
