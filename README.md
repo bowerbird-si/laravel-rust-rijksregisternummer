@@ -1,7 +1,7 @@
 # laravel-rust-rijksregisternummer
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-rijksregisternummer/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-rijksregisternummer/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-rijksregisternummer?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-rijksregisternummer) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-rijksregisternummer?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-rijksregisternummer) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%20185%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-brightgreen?style=flat&logo=rust)](https://github.com/bowerbird-si/laravel-rust-rijksregisternummer/blob/main/crates/laravel-rust-rijksregisternummer/src/lib.rs)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-rijksregisternummer/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-rijksregisternummer/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-rijksregisternummer?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-rijksregisternummer) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-rijksregisternummer?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-rijksregisternummer) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%20185%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-brightgreen?style=flat&logo=rust)](https://github.com/bowerbird-si/laravel-rust-rijksregisternummer/blob/main/crates/laravel-rust-rijksregisternummer/src/lib.rs) [![Discord](https://img.shields.io/badge/community-Discord-5865F2?style=flat&logo=discord)](https://bowerbird.si/community)
 <!-- /kit:badges -->
 
 Rust port of [`setbased/rijksregisternummer`](https://github.com/SetBased/php-rijksregisternummer): validate,
@@ -22,7 +22,7 @@ number in this README and the guide is synthetic, made from an invented birthday
 
 ```toml
 [dependencies]
-laravel-rust-rijksregisternummer = "0.3"
+laravel-rust-rijksregisternummer = "0.4"
 ```
 
 ```rust
@@ -152,7 +152,7 @@ Without Laravel for Rust, turn the default features off; the core (`Rijksregiste
 
 ```toml
 [dependencies]
-laravel-rust-rijksregisternummer = { version = "0.3", default-features = false }
+laravel-rust-rijksregisternummer = { version = "0.4", default-features = false }
 ```
 
 There is nothing to configure.
@@ -166,7 +166,7 @@ Rust equivalent.
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-rijksregisternummer` | `laravel-rust` 0.4 | 0.4.0 | 0.4.0 | 1.99 |
+| `laravel-rust-rijksregisternummer` | `laravel-rust` 0.5 | 0.5.0 | 0.5.0 | 1.99 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
